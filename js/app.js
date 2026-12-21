@@ -36,12 +36,12 @@ function showHome() {
           h("span", { class: "swatches", "aria-hidden": "true" },
             ...games.map((game) => h("span", { style: `background: ${game.color}` }))))),
       ...games.map((game) => {
-        const solved = game.levels.filter((_, i) => store.starsFor(game.id, i + 1)).length;
+        const solved = store.solvedCount(game);
         return h("li", {},
           h("a", { class: "game", href: `#/${game.id}`, style: `--accent: ${game.color}` },
             h("span", { class: "game-name" }, game.name),
             h("span", { class: "game-tag" }, game.tagline),
-            h("span", { class: "game-count" }, `${solved} of ${game.levels.length}`)));
+            h("span", { class: "game-count" }, game.choose ? `${solved} solved` : `${solved} of ${game.levels.length}`)));
       }),
       ...comingSoon.map((game) =>
         h("li", { class: "game soon" },
@@ -50,7 +50,47 @@ function showHome() {
           h("span", { class: "game-count" }, "Coming soon")))));
 }
 
+const TIERS = ["Easy", "Medium", "Hard"];
+const tierLink = (game, tier) => `#/${game.id}/${tier.toLowerCase()}`;
+
+// For a game where the player picks a difficulty instead of unlocking levels.
+function showChoose(game) {
+  document.title = game.name;
+  app.replaceChildren(
+    h("nav", { class: "bar" }, h("a", { class: "back", href: "#/" }, "‹ All games")),
+    h("h1", {}, game.name),
+    h("p", { class: "how" }, game.howTo),
+    h("ul", { class: "tiers" },
+      ...TIERS.map((tier) => {
+        const all = game.levels.filter((level) => level.tier === tier).length;
+        const done = store.solvedCount(game, tier);
+        return h("li", {},
+          h("a", { class: "tier", href: tierLink(game, tier) },
+            h("span", { class: "tier-name" }, tier),
+            h("span", { class: "tier-count" }, `${done} of ${all} solved`),
+            h("span", { class: "tier-bar", style: `--done: ${(done / all) * 100}%`, "aria-hidden": "true" })));
+      })));
+}
+
+// A random puzzle at this difficulty: unsolved ones first, then ones without 3 stars,
+// then any. Never one of the last few played.
+const recent = [];
+function pickIn(game, tier) {
+  const all = game.levels.map((level, i) => (level.tier === tier ? i + 1 : 0)).filter(Boolean);
+  const fresh = all.filter((n) => !recent.includes(n));
+  const pool = fresh.length ? fresh : all;
+  const n = randomFrom([
+    pool.filter((k) => !store.starsFor(game.id, k)),
+    pool.filter((k) => store.starsFor(game.id, k) < 3),
+    pool,
+  ].find((list) => list.length));
+  recent.push(n);
+  if (recent.length > 8) recent.shift();
+  return n;
+}
+
 function showLevels(game) {
+  if (game.choose) return showChoose(game);
   document.title = `${game.name} levels`;
   const open = store.highestOpen(game);
   const tiers = [];
@@ -96,6 +136,8 @@ function showMixed() {
 // The level the player is up to. Once a game is finished: skipped levels first,
 // then levels without full stars, then anything.
 function mixedLevel(game) {
+  // Easy until 5 are solved, then Medium until 5 are solved, then Hard.
+  if (game.choose) return pickIn(game, TIERS.find((tier) => store.solvedCount(game, tier) < 5) ?? "Hard");
   const current = store.highestOpen(game);
   if (!store.isPassed(game.id, current)) return current;
   const all = game.levels.map((_, i) => i + 1);
@@ -108,7 +150,10 @@ const randomFrom = (list) => list[Math.floor(Math.random() * list.length)];
 
 function showPlay(game, n, mixed = false) {
   const level = game.levels[n - 1];
-  document.title = `${game.name}, level ${n}`;
+  const kind = game.kindOf?.(level);
+  // The how-to shows on level 1, or the first time a kind of puzzle comes up.
+  const firstOfKind = kind && !game.levels.some((other, i) => game.kindOf(other).name === kind.name && store.starsFor(game.id, i + 1));
+  document.title = game.choose ? `${game.name}, ${level.tier}` : `${game.name}, level ${n}`;
   app.style.setProperty("--accent", game.color);
   let usedHint = false;
 
@@ -122,10 +167,11 @@ function showPlay(game, n, mixed = false) {
     h("nav", { class: "bar" },
       mixed
         ? h("a", { class: "back", href: "#/" }, "‹ All games")
-        : h("a", { class: "back", href: `#/${game.id}` }, "‹ Levels"),
-      h("span", { class: "bar-note" }, mixed ? `Level ${n}, ${level.tier}` : level.tier)),
-    h("h1", { class: "play-title" }, mixed ? game.name : `Level ${n}`),
-    ...(n === 1 ? [h("p", { class: "how" }, game.howTo)] : []),
+        : h("a", { class: "back", href: `#/${game.id}` }, game.choose ? "‹ Difficulty" : "‹ Levels"),
+      h("span", { class: "bar-note" }, mixed && !game.choose ? `Level ${n}, ${level.tier}` : level.tier)),
+    h("h1", { class: "play-title" }, mixed ? game.name : kind ? kind.name : `Level ${n}`),
+    ...(kind && mixed ? [h("p", { class: "play-kind" }, kind.name)] : []),
+    ...(kind ? (firstOfKind ? [h("p", { class: "how" }, kind.howTo)] : []) : n === 1 ? [h("p", { class: "how" }, game.howTo)] : []),
     status, board, controls, footer, below);
 
   // Each game reports its own progress text and result.
@@ -148,6 +194,7 @@ function showPlay(game, n, mixed = false) {
   // In Mixed Bag, moving on to another game is free and leaves this level for later.
   function skipButton() {
     if (mixed) return [h("button", { type: "button", class: "quiet", onclick: showMixed }, "Try a different game")];
+    if (game.choose) return [h("button", { type: "button", class: "quiet", onclick: () => showPlay(game, pickIn(game, level.tier)) }, "Different puzzle")];
     if (store.isPassed(game.id, n) || n >= game.levels.length) return [];
     const left = store.skipsLeft(game.id);
     return [h("button", {
@@ -171,6 +218,8 @@ function showPlay(game, n, mixed = false) {
     const hasNext = n < game.levels.length;
     const next = mixed
       ? h("button", { type: "button", class: "primary", onclick: showMixed }, "Next puzzle")
+      : game.choose
+      ? h("button", { type: "button", class: "primary", onclick: () => { showPlay(game, pickIn(game, level.tier)); window.scrollTo(0, 0); } }, `Next ${level.tier.toLowerCase()} puzzle`)
       : h("a", {
           class: "primary", href: hasNext ? levelLink(game, n + 1) : `#/${game.id}`,
         }, hasNext ? "Next level" : "Back to levels");
@@ -180,7 +229,9 @@ function showPlay(game, n, mixed = false) {
     controls.replaceChildren(stars(earned));
     footer.replaceChildren(
       next,
-      h("button", { type: "button", class: "quiet", onclick: () => showPlay(game, n, mixed) }, "Play again"));
+      game.choose && !mixed
+        ? h("a", { class: "quiet", href: `#/${game.id}` }, "Change difficulty")
+        : h("button", { type: "button", class: "quiet", onclick: () => showPlay(game, n, mixed) }, "Play again"));
     next.focus({ preventScroll: true });
   }
 }
@@ -193,7 +244,11 @@ function route() {
   if (gameId === "mixed") showMixed();
   else if (!game) showHome();
   else if (!number) showLevels(game);
-  else {
+  else if (game.choose) {
+    const tier = TIERS.find((t) => t.toLowerCase() === number);
+    if (tier) showPlay(game, pickIn(game, tier));
+    else showLevels(game);
+  } else {
     const n = Number(number);
     if (Number.isInteger(n) && n >= 1 && n <= store.highestOpen(game)) showPlay(game, n);
     else showLevels(game);

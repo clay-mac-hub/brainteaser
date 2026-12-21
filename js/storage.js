@@ -18,9 +18,15 @@ function record(gameId) {
 }
 
 // Clears a game's stars once when its levels have been replaced (see "version" in the game).
+// A game that replaced others takes over their stars once (see "adopt" in the game).
 export function prepare(games) {
-  for (const { id, version = 1 } of games) {
+  for (const { id, version = 1, adopt = [] } of games) {
     if (data[id] && (data[id].version || 1) !== version) data[id] = { stars: {}, skipped: [] };
+    if (!data[id]) {
+      for (const [old, start] of adopt) {
+        for (const [n, got] of Object.entries(data[old]?.stars ?? {})) record(id).stars[Number(n) + start] = got;
+      }
+    }
     if (version > 1) record(id).version = version;
   }
   save();
@@ -37,6 +43,9 @@ export function highestOpen(game) {
   while (n < game.levels.length && isPassed(game.id, n)) n++;
   return n;
 }
+
+export const solvedCount = (game, tier) =>
+  game.levels.filter((level, i) => (!tier || level.tier === tier) && starsFor(game.id, i + 1)).length;
 
 export function saveWin(gameId, n, stars) {
   const r = record(gameId);

@@ -18,7 +18,8 @@ It may be packaged for the iPhone App Store later.
 10. Safe Path (logic): built. Never needs a guess. Harder boards hide numbers and say whether mines are side by side
 11. Rule Machine (codes): built. The rule is random every time. Prove it by predicting 3 answers.
    Later machines have conditions, two inputs, or a memory
-12. Safe Cracker (codes): find a combination from fixed clues
+12. Safe Cracker (codes): built. One try at a combination from fixed clues. Ten safes per level.
+    Later safes use keypad clues, either/or clues, and one false clue
 
 When all 12 are built, group the home screen under headings.
 
@@ -48,7 +49,9 @@ Once a game is finished, it offers skipped levels first, then levels without 3 s
 - [x] Truth and Lies
 - [x] Safe Path
 - [x] Rule Machine
-- [ ] Safe Cracker
+- [x] Safe Cracker
+- [x] Number Sequences and Rule Machine combined into Crack the Pattern: pick Easy, Medium or Hard
+- [x] Crack the Pattern: added Scrambled Keypad and Find the Mistake
 - [ ] Group the home screen
 - [x] Mixed Bag (replaces the daily puzzle and streaks)
 - [ ] Polish: home screen icon, sound, animation
