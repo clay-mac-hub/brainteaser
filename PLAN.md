@@ -8,7 +8,7 @@ It may be packaged for the iPhone App Store later.
 2. Number Sequences (numerical): built
 3. Code Breaker (deduction): built. The secret code is random every time
 4. Water Sort (planning): built. Needs close to the shortest solution for 3 stars
-5. Logic Grid (reasoning from clues), built last
+5. Logic Grid (reasoning from clues): built. Every puzzle has one answer and never needs guessing
 
 Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sliding Blocks, Matchstick Math.
 
@@ -24,7 +24,7 @@ Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sli
 - [x] Number Sequences
 - [x] Code Breaker
 - [x] Water Sort
-- [ ] Logic Grid
+- [x] Logic Grid
 - [ ] Polish: daily puzzle, streaks, sound, home screen icon
 - [ ] Test with friends and adjust difficulty
 - [ ] Release
