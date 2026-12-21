@@ -5,7 +5,7 @@ It may be packaged for the iPhone App Store later.
 
 ## Games
 1. Lights Out (spatial): built
-2. Number Sequences (numerical)
+2. Number Sequences (numerical): built
 3. Code Breaker (deduction)
 4. Water Sort (planning)
 5. Logic Grid (reasoning from clues), built last
@@ -14,14 +14,14 @@ Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sli
 
 ## Rules shared by every game
 - 30 levels each: 10 Easy, 10 Medium, 10 Hard. Finishing a level unlocks the next.
-- 3 stars for the fewest possible moves, 2 for close, 1 for finishing. Using a hint limits you to 2.
+- 3 stars for the fewest possible moves (or a first try), 2 for close, 1 for finishing. Using a hint limits you to 2.
 - Up to 3 levels per game can be skipped at a time. Solving a skipped level gives that skip back.
 
 ## Steps
 - [x] Choose games and platform
 - [x] App shell: home, level picker, saved progress
 - [x] Lights Out
-- [ ] Number Sequences
+- [x] Number Sequences
 - [ ] Code Breaker
 - [ ] Water Sort
 - [ ] Logic Grid
@@ -36,4 +36,4 @@ Saved stars are stored by level number, so inserting in the middle would shift p
 ## Adding a game
 1. Create `js/games/your-game.js`, using `lights-out.js` as the example.
 2. Add it to the list in `js/games/index.js`.
-The app supplies the menus, stars, saving, hints button and skips.
+The app supplies the menus, saving, hint button and skips. The game reports its status text and stars earned.

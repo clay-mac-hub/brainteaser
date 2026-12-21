@@ -20,7 +20,6 @@ const stars = (got) =>
   h("span", { class: "stars", role: "img", "aria-label": `${got} of 3 stars` },
     ...[1, 2, 3].map((i) => h("span", { class: i <= got ? "star got" : "star" }, "★")));
 
-const count = (moves) => `${moves} ${moves === 1 ? "move" : "moves"}`;
 const levelLink = (game, n) => `#/${game.id}/${n}`;
 
 function showHome() {
@@ -33,10 +32,10 @@ function showHome() {
       ...games.map((game) => {
         const solved = game.levels.filter((_, i) => store.starsFor(game.id, i + 1)).length;
         return h("li", {},
-          h("a", { class: "game", href: `#/${game.id}` },
+          h("a", { class: "game", href: `#/${game.id}`, style: `--accent: ${game.color}` },
             h("span", { class: "game-name" }, game.name),
             h("span", { class: "game-tag" }, game.tagline),
-            h("span", { class: "game-count" }, `${solved} of ${game.levels.length} solved`)));
+            h("span", { class: "game-count" }, `${solved} of ${game.levels.length}`)));
       }),
       ...comingSoon.map((game) =>
         h("li", { class: "game soon" },
@@ -95,25 +94,16 @@ function showPlay(game, n) {
     ...(n === 1 ? [h("p", { class: "how" }, game.howTo)] : []),
     status, board, controls, footer);
 
-  let goal = null;
-  let moves = 0;
-  const drawStatus = () => {
-    status.textContent = count(moves) + (goal ? `, 3 stars in ${goal}` : "");
-  };
-
+  // Each game reports its own progress text and result.
   const play = game.start(board, level, {
-    onMove(total) { moves = total; drawStatus(); },
-    onWin({ moves, stars: earned }) {
-      showWin(moves, usedHint ? Math.min(earned, 2) : earned);
-    },
+    onStatus(text) { status.textContent = text; },
+    onWin: showWin,
   });
-  goal = play.goal;
-  drawStatus();
 
   function drawControls() {
     controls.replaceChildren(
-      h("button", { type: "button", onclick: () => play.undo() }, "Undo"),
-      h("button", { type: "button", onclick: () => play.restart() }, "Restart"),
+      ...(play.undo ? [h("button", { type: "button", onclick: () => play.undo() }, "Undo")] : []),
+      ...(play.restart ? [h("button", { type: "button", onclick: () => play.restart() }, "Restart")] : []),
       h("button", { type: "button", onclick: () => { if (play.hint()) usedHint = true; } }, "Hint"));
     const left = store.skipsLeft(game.id);
     const canSkip = !store.isPassed(game.id, n) && n < game.levels.length;
@@ -126,15 +116,16 @@ function showPlay(game, n) {
   }
   drawControls();
 
-  function showWin(moves, earned) {
+  function showWin({ stars: got, message, tip }) {
+    const earned = usedHint ? Math.min(got, 2) : got;
     store.saveWin(game.id, n, earned);
     const hasNext = n < game.levels.length;
     const next = h("a", {
       class: "primary", href: hasNext ? levelLink(game, n + 1) : `#/${game.id}`,
     }, hasNext ? "Next level" : "Back to levels");
     status.textContent = earned === 3 ? "Solved perfectly"
-      : usedHint ? `Solved in ${count(moves)}, with a hint`
-      : `Solved in ${count(moves)}. 3 stars needs ${goal}.`;
+      : usedHint ? `${message}, with a hint`
+      : `${message}. ${tip}`;
     controls.replaceChildren(stars(earned));
     footer.replaceChildren(
       next,
@@ -147,6 +138,7 @@ function showPlay(game, n) {
 function route() {
   const [, gameId, number] = location.hash.split("/");
   const game = games.find((g) => g.id === gameId);
+  if (game) app.style.setProperty("--accent", game.color);
   if (!game) showHome();
   else if (!number) showLevels(game);
   else {

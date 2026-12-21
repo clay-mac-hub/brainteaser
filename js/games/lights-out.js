@@ -50,7 +50,9 @@ export function solve(cells, n) {
   return best;
 }
 
-function start(el, level, { onMove, onWin }) {
+const count = (moves) => `${moves} ${moves === 1 ? "move" : "moves"}`;
+
+function start(el, level, { onStatus, onWin }) {
   const n = level.rows.length;
   const first = level.rows.join("").split("").map((c) => c === "#");
   const par = solve(first, n).length;
@@ -78,7 +80,7 @@ function start(el, level, { onMove, onWin }) {
       b.setAttribute("aria-label",
         `Row ${Math.floor(i / n) + 1}, column ${(i % n) + 1}, ${cells[i] ? "on" : "off"}`);
     });
-    onMove(history.length);
+    onStatus(`${count(history.length)}, 3 stars in ${par}`);
   }
 
   function flip(i) {
@@ -94,13 +96,12 @@ function start(el, level, { onMove, onWin }) {
       done = true;
       const moves = history.length;
       const stars = moves <= par ? 3 : moves <= Math.ceil(par * 1.5) + 1 ? 2 : 1;
-      onWin({ moves, stars });
+      onWin({ stars, message: `Solved in ${count(moves)}`, tip: `3 stars needs ${par}.` });
     }
   }
 
   draw();
   return {
-    goal: par,
     undo() {
       if (done || !history.length) return;
       flip(history.pop());
@@ -128,6 +129,7 @@ export default {
   name: "Lights Out",
   tagline: "Turn off every light",
   howTo: "Tap a light to flip it and the lights directly above, below, left and right. Turn them all off.",
+  color: "#ffc857",
   levels,
   start,
 };
