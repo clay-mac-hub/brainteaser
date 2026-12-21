@@ -1,0 +1,36 @@
+// The secret code is random every time, so a level only describes its difficulty.
+// length: colors in the code. colors: how many to choose from (up to 8).
+// repeats: whether a color can appear twice. guesses: tries allowed. three: guesses for 3 stars.
+// Add new levels at the end.
+export default [
+  { tier: "Easy", length: 3, colors: 4, repeats: false, guesses: 7, three: 4 },
+  { tier: "Easy", length: 3, colors: 4, repeats: false, guesses: 6, three: 4 },
+  { tier: "Easy", length: 3, colors: 5, repeats: false, guesses: 7, three: 4 },
+  { tier: "Easy", length: 3, colors: 5, repeats: false, guesses: 6, three: 4 },
+  { tier: "Easy", length: 3, colors: 6, repeats: false, guesses: 8, three: 5 },
+  { tier: "Easy", length: 3, colors: 6, repeats: false, guesses: 7, three: 5 },
+  { tier: "Easy", length: 4, colors: 5, repeats: false, guesses: 8, three: 5 },
+  { tier: "Easy", length: 4, colors: 5, repeats: false, guesses: 7, three: 5 },
+  { tier: "Easy", length: 4, colors: 6, repeats: false, guesses: 9, three: 5 },
+  { tier: "Easy", length: 4, colors: 6, repeats: false, guesses: 8, three: 5 },
+  { tier: "Medium", length: 4, colors: 6, repeats: true, guesses: 10, three: 6 },
+  { tier: "Medium", length: 4, colors: 6, repeats: true, guesses: 9, three: 6 },
+  { tier: "Medium", length: 4, colors: 6, repeats: true, guesses: 8, three: 6 },
+  { tier: "Medium", length: 4, colors: 7, repeats: true, guesses: 9, three: 6 },
+  { tier: "Medium", length: 4, colors: 7, repeats: true, guesses: 8, three: 6 },
+  { tier: "Medium", length: 5, colors: 6, repeats: false, guesses: 10, three: 6 },
+  { tier: "Medium", length: 5, colors: 6, repeats: false, guesses: 9, three: 6 },
+  { tier: "Medium", length: 5, colors: 7, repeats: false, guesses: 10, three: 6 },
+  { tier: "Medium", length: 5, colors: 7, repeats: false, guesses: 9, three: 6 },
+  { tier: "Medium", length: 5, colors: 8, repeats: false, guesses: 9, three: 6 },
+  { tier: "Hard", length: 5, colors: 6, repeats: true, guesses: 10, three: 6 },
+  { tier: "Hard", length: 5, colors: 6, repeats: true, guesses: 9, three: 6 },
+  { tier: "Hard", length: 5, colors: 7, repeats: true, guesses: 10, three: 7 },
+  { tier: "Hard", length: 5, colors: 7, repeats: true, guesses: 9, three: 7 },
+  { tier: "Hard", length: 5, colors: 8, repeats: true, guesses: 10, three: 7 },
+  { tier: "Hard", length: 5, colors: 8, repeats: true, guesses: 9, three: 7 },
+  { tier: "Hard", length: 6, colors: 7, repeats: true, guesses: 10, three: 7 },
+  { tier: "Hard", length: 6, colors: 7, repeats: true, guesses: 9, three: 7 },
+  { tier: "Hard", length: 6, colors: 8, repeats: true, guesses: 10, three: 7 },
+  { tier: "Hard", length: 6, colors: 8, repeats: true, guesses: 9, three: 7 },
+];

@@ -85,6 +85,7 @@ function showPlay(game, n) {
   const board = h("div", { class: "board" });
   const controls = h("div", { class: "controls" });
   const footer = h("div", { class: "footer" });
+  const below = h("div", { class: "below" }); // spare room for a game, under the buttons
 
   app.replaceChildren(
     h("nav", { class: "bar" },
@@ -92,12 +93,14 @@ function showPlay(game, n) {
       h("span", { class: "bar-note" }, level.tier)),
     h("h1", { class: "play-title" }, `Level ${n}`),
     ...(n === 1 ? [h("p", { class: "how" }, game.howTo)] : []),
-    status, board, controls, footer);
+    status, board, controls, footer, below);
 
   // Each game reports its own progress text and result.
   const play = game.start(board, level, {
     onStatus(text) { status.textContent = text; },
     onWin: showWin,
+    onLose: showLoss,
+    below,
   });
 
   function drawControls() {
@@ -105,16 +108,27 @@ function showPlay(game, n) {
       ...(play.undo ? [h("button", { type: "button", onclick: () => play.undo() }, "Undo")] : []),
       ...(play.restart ? [h("button", { type: "button", onclick: () => play.restart() }, "Restart")] : []),
       h("button", { type: "button", onclick: () => { if (play.hint()) usedHint = true; } }, "Hint"));
+    footer.replaceChildren(...skipButton());
+  }
+
+  // A list with the skip button, or an empty list when skipping doesn't apply.
+  function skipButton() {
+    if (store.isPassed(game.id, n) || n >= game.levels.length) return [];
     const left = store.skipsLeft(game.id);
-    const canSkip = !store.isPassed(game.id, n) && n < game.levels.length;
-    footer.replaceChildren(...(canSkip
-      ? [h("button", {
-          type: "button", class: "quiet", disabled: left <= 0,
-          onclick() { if (store.skipLevel(game.id, n)) location.hash = levelLink(game, n + 1); },
-        }, left > 0 ? `Skip this level (${left} left)` : "No skips left. Solve a skipped level to get one back.")]
-      : []));
+    return [h("button", {
+      type: "button", class: "quiet", disabled: left <= 0,
+      onclick() { if (store.skipLevel(game.id, n)) location.hash = levelLink(game, n + 1); },
+    }, left > 0 ? `Skip this level (${left} left)` : "No skips left. Solve a skipped level to get one back.")];
   }
   drawControls();
+
+  function showLoss(message) {
+    status.textContent = message;
+    controls.replaceChildren();
+    const again = h("button", { type: "button", class: "primary", onclick: () => showPlay(game, n) }, "Try again");
+    footer.replaceChildren(again, ...skipButton());
+    again.focus({ preventScroll: true });
+  }
 
   function showWin({ stars: got, message, tip }) {
     const earned = usedHint ? Math.min(got, 2) : got;

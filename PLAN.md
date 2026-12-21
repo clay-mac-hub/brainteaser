@@ -6,7 +6,7 @@ It may be packaged for the iPhone App Store later.
 ## Games
 1. Lights Out (spatial): built
 2. Number Sequences (numerical): built
-3. Code Breaker (deduction)
+3. Code Breaker (deduction): built. The secret code is random every time
 4. Water Sort (planning)
 5. Logic Grid (reasoning from clues), built last
 
@@ -22,7 +22,7 @@ Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sli
 - [x] App shell: home, level picker, saved progress
 - [x] Lights Out
 - [x] Number Sequences
-- [ ] Code Breaker
+- [x] Code Breaker
 - [ ] Water Sort
 - [ ] Logic Grid
 - [ ] Polish: daily puzzle, streaks, sound, home screen icon
