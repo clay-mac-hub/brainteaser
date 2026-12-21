@@ -48,8 +48,8 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .game-tag { grid-column: 1 / -1; }
 .game-count { grid-area: 1 / 2; align-self: center; font-size: 15px; }
 .game.mixed { background: var(--panel); color: var(--text); }
-.swatches { grid-area: 1 / 2; align-self: center; display: flex; gap: 4px; }
-.swatches span { width: 14px; height: 14px; border-radius: 4px; }
+.swatches { grid-area: 1 / 2; align-self: center; display: grid; grid-template-columns: repeat(6, 12px); gap: 4px; }
+.swatches span { width: 12px; height: 12px; border-radius: 4px; }
 .game.soon { background: none; color: var(--soft); box-shadow: inset 0 0 0 1px var(--line); }
 
 .bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: var(--soft); }
@@ -345,6 +345,246 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .block.hinted { outline: 3px solid var(--hint); outline-offset: 1px; z-index: 1; }
 .block.out { box-shadow: 0 0 24px rgb(214 232 106 / 0.5); }
 .wall { background: repeating-linear-gradient(45deg, var(--line) 0 5px, transparent 5px 10px); box-shadow: inset 0 0 0 2px var(--line); }
+
+/* Domino Regions. --cell is the size of one square. */
+.region-board, .tray { --cell: min(52px, calc((100vw - 48px) / 6)); }
+.region-board {
+  position: relative;
+  width: calc(var(--wide) * var(--cell));
+  height: calc(var(--high) * var(--cell));
+  margin: 26px auto 24px;
+}
+.regions { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 6px 14px rgb(0 0 0 / 0.3)); }
+.square {
+  position: absolute;
+  left: calc(var(--x) * var(--cell));
+  top: calc(var(--y) * var(--cell));
+  width: var(--cell);
+  height: var(--cell);
+  padding: 0;
+  border: 0;
+  background: none;
+}
+/* The well a domino half sits in. */
+.square::before {
+  content: "";
+  position: absolute;
+  inset: 13%;
+  border-radius: 22%;
+  background: rgb(255 255 255 / 0.24);
+  box-shadow: inset 0 1px 2px rgb(16 38 43 / 0.16);
+}
+.square.hinted::before { background: rgb(16 38 43 / 0.5); box-shadow: 0 0 0 3px var(--text); }
+.tag { color: var(--ink); font-weight: 700; line-height: 1; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
+.region-board .tag { position: absolute; z-index: 2; display: grid; place-items: center; }
+/* A tab growing out of the region's outside edge. */
+.tag:is(.on-top, .on-bottom, .on-left, .on-right) {
+  min-width: 32px;
+  height: 24px;
+  padding: 0 7px;
+  background: var(--region);
+  font-size: 15px;
+}
+.tag.on-top, .tag.on-bottom { left: calc((var(--x) + 0.5) * var(--cell)); transform: translateX(-50%); }
+.tag.on-top { top: calc(var(--y) * var(--cell) - 20px); border-radius: 9px 9px 0 0; }
+.tag.on-bottom { top: calc((var(--y) + 1) * var(--cell) - 4px); border-radius: 0 0 9px 9px; }
+.tag.on-left, .tag.on-right { top: calc((var(--y) + 0.5) * var(--cell)); transform: translateY(-50%); }
+.tag.on-left { right: calc(100% - var(--x) * var(--cell) - 4px); border-radius: 9px 0 0 9px; }
+.tag.on-right { left: calc((var(--x) + 1) * var(--cell) - 4px); border-radius: 0 9px 9px 0; }
+/* A total for two neighboring squares: it sits between them and points at both. */
+.pair { display: inline-block; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 0.4)); pointer-events: none; }
+.pair b {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 21px;
+  background: var(--bg);
+  color: var(--text);
+  clip-path: polygon(0 50%, 18% 0, 82% 0, 100% 50%, 82% 100%, 18% 100%);
+  font-size: 13px;
+  line-height: 1;
+}
+.pair.down b { width: 23px; height: 28px; clip-path: polygon(50% 0, 100% 24%, 100% 76%, 50% 100%, 0 76%, 0 24%); }
+.region-board .pair { position: absolute; z-index: 2; transform: translate(-50%, -50%); }
+.region-board .pair.across { left: calc((var(--x) + 1) * var(--cell)); top: calc((var(--y) + 0.5) * var(--cell)); }
+.region-board .pair.down { left: calc((var(--x) + 0.5) * var(--cell)); top: calc((var(--y) + 1) * var(--cell)); }
+.region-clue .pair { margin-right: 3px; vertical-align: middle; }
+.region-clue .pair b { background: var(--text); color: var(--ink); }
+.region-clue div + div { margin-top: 4px; }
+.pair.good b { background: var(--hint); color: var(--ink); }
+.pair.bad b { background: #ff6b5e; color: var(--ink); text-decoration: line-through; }
+.tag.good { background: var(--text); color: var(--ink); box-shadow: 0 2px 6px rgb(0 0 0 / 0.3); }
+.tag.bad { background: #ff6b5e; color: var(--ink); box-shadow: 0 2px 6px rgb(0 0 0 / 0.3); text-decoration: line-through; }
+.region-clue { font-size: 15px; color: var(--soft); }
+.tray { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding: 8px; border-radius: 20px; background: rgb(0 0 0 / 0.18); box-shadow: inset 0 1px 0 rgb(0 0 0 / 0.2); }
+.slot { display: grid; place-items: center; height: calc(var(--cell) * 1.46); }
+.domino {
+  --size: calc(var(--cell) - 10px);
+  display: flex;
+  width: calc(var(--size) * 2);
+  height: var(--size);
+  padding: 0;
+  border: 0;
+  border-radius: calc(var(--size) * 0.24);
+  background: #fbf6ea;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.35), 0 5px 12px rgb(0 0 0 / 0.25);
+  cursor: grab;
+  touch-action: none;
+  transform: rotate(var(--turn));
+}
+.slot .domino { --size: calc(var(--cell) * 0.72); }
+.half { flex: 1; display: grid; place-items: center; }
+.half + .half { box-shadow: -1px 0 0 #d9cfb8; }
+.half svg { width: calc(var(--size) * 0.84); fill: var(--ink); }
+/* On the board a domino turns around the middle of its first half. */
+.domino.down {
+  position: absolute;
+  z-index: 1;
+  left: calc(var(--x) * var(--cell) + 5px);
+  top: calc(var(--y) * var(--cell) + 5px);
+  width: calc(var(--cell) * 2 - 10px);
+  transform-origin: calc(var(--cell) / 2 - 5px) center;
+}
+/* Lines the dots up with the middle of each square. */
+.domino.down .half:first-child svg { margin-right: 5px; }
+.domino.down .half:last-child svg { margin-left: 5px; }
+.domino.picked { outline: 2px solid var(--text); outline-offset: 3px; }
+.domino.hinted { outline: 3px solid var(--hint); outline-offset: 2px; }
+.domino.held { z-index: 5; cursor: grabbing; box-shadow: 0 12px 26px rgb(0 0 0 / 0.45); }
+
+/* Truth and Lies */
+.people { display: grid; gap: 8px; margin: 0 0 14px; padding: 0; list-style: none; }
+.person {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 3px 10px;
+  padding: 6px 7px 9px 14px;
+  border-radius: 14px;
+  background: var(--panel);
+}
+.person.hinted { outline: 3px solid var(--hint); }
+.person.wrong { outline: 3px solid #ff7b6b; }
+.person-name { font-weight: 700; }
+.person-says { grid-column: 1 / -1; margin: 0; line-height: 1.35; }
+.roles { display: flex; gap: 6px; }
+.roles button {
+  min-width: 60px;
+  min-height: 38px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--soft);
+  font-size: 15px;
+}
+.roles button[aria-pressed="true"] { background: var(--accent); color: var(--ink); font-weight: 700; }
+.roles .ruled-out { text-decoration: line-through; opacity: 0.55; }
+.roles button:disabled { cursor: default; }
+
+/* Safe Path */
+.field {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: 4px;
+  width: min(100%, calc(var(--n) * 58px));
+  margin: 0 auto 14px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.plot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: #3f7480;
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1;
+  touch-action: manipulation;
+}
+.plot svg { width: 58%; }
+.plot.open { background: var(--panel); cursor: default; }
+.plot.open.met { color: var(--soft); }
+.plot.blank { color: var(--soft); font-weight: 400; }
+.plot.flag { color: var(--accent); }
+.plot.boom { background: #ff7b6b; color: var(--ink); }
+.plot.hinted { outline: 3px solid var(--hint); outline-offset: -1px; }
+.plot.because { outline: 3px dashed var(--accent); outline-offset: -3px; }
+/* Under a number: a bar when its mines are side by side, two dots when they're split. */
+.plot i {
+  position: absolute;
+  bottom: 12%;
+  width: 18px;
+  height: 5px;
+  background: radial-gradient(circle at 2.5px 50%, currentColor 2.5px, transparent 3px),
+    radial-gradient(circle at calc(100% - 2.5px) 50%, currentColor 2.5px, transparent 3px);
+}
+.plot i.together { border-radius: 3px; background: currentColor; }
+.plot:has(i) span { margin-bottom: 7px; }
+.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 5px; border-radius: 14px; background: var(--panel); }
+.modes[hidden] { display: none; }
+.modes button { min-height: 42px; border: 0; border-radius: 10px; background: none; color: var(--soft); }
+.modes button[aria-pressed="true"] { background: var(--accent); color: var(--ink); font-weight: 700; }
+.field-clue { font-size: 15px; }
+
+/* Rule Machine */
+.machine {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  max-width: 330px;
+  margin: 0 auto 10px;
+  padding: 12px;
+  border-radius: 20px;
+  background: var(--panel);
+}
+.port {
+  display: grid;
+  place-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 60px;
+  padding: 0;
+  border: 0;
+  border-radius: 13px;
+  background: var(--bg);
+  color: var(--text);
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.port:disabled { color: var(--text); opacity: 1; cursor: default; }
+.port.active { box-shadow: inset 0 0 0 3px var(--accent); color: var(--accent); }
+.port.empty:not(.active) { color: var(--soft); }
+.port.out { flex-grow: 1.2; }
+.port.fresh { background: var(--accent); color: var(--ink); }
+.port.missed { background: #ff7b6b; color: var(--ink); }
+.gears { flex: none; width: 30px; color: var(--accent); }
+.gears svg { display: block; }
+.memory-note { margin: 0 0 8px; text-align: center; color: var(--soft); font-size: 15px; }
+.log {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  justify-content: center;
+  gap: 6px;
+  min-height: 72px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.log li { padding: 0 10px; border-radius: 9px; background: var(--panel); font-size: 16px; line-height: 33px; font-variant-numeric: tabular-nums; }
+.log span { color: var(--soft); }
+.log .latest { box-shadow: inset 0 0 0 2px var(--accent); }
+.log ~ .keypad button { min-height: 46px; }
+.know { max-width: 330px; margin: 12px auto 0; }
 
 @media (hover: hover) {
   .keypad button:not(.check):hover { background: var(--line); }

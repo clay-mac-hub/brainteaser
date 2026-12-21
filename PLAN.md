@@ -12,8 +12,17 @@ It may be packaged for the iPhone App Store later.
 5. Logic Grid (reasoning from clues): built. Every puzzle has one answer and never needs guessing
 6. Memory Patterns (memory): built. The pattern is random every time. Twists: reversed, mirrored, turned, decoys
 7. Sliding Blocks (planning ahead): built. Levels are chosen for detours, not length, and some have fixed walls
+8. Domino Regions (math): built. Every level has one solution. Harder levels need more looking ahead, not more dominoes.
+   Tabs are rules for a whole region. Some levels also have totals for two neighboring squares
+9. Truth and Lies (logic): built. Names and seats change every time. Hard levels add a joker who can say anything
+10. Safe Path (logic): built. Never needs a guess. Harder boards hide numbers and say whether mines are side by side
+11. Rule Machine (codes): built. The rule is random every time. Prove it by predicting 3 answers.
+   Later machines have conditions, two inputs, or a memory
+12. Safe Cracker (codes): find a combination from fixed clues
 
-Ideas for later: Word Ladder, Group the Words, Mini Sudoku, Matchstick Math.
+When all 12 are built, group the home screen under headings.
+
+Ideas for later: Balance Scales, Crowns, Make the Number, Cage Math, Picture Grid, Letter Math, Secret Message, Word Ladder, Group the Words, Mini Sudoku, Matchstick Math.
 
 ## Rules shared by every game
 - 30 levels each: 10 Easy, 10 Medium, 10 Hard. Finishing a level unlocks the next.
@@ -35,6 +44,12 @@ Once a game is finished, it offers skipped levels first, then levels without 3 s
 - [x] Logic Grid
 - [x] Memory Patterns
 - [x] Sliding Blocks
+- [x] Domino Regions
+- [x] Truth and Lies
+- [x] Safe Path
+- [x] Rule Machine
+- [ ] Safe Cracker
+- [ ] Group the home screen
 - [x] Mixed Bag (replaces the daily puzzle and streaks)
 - [ ] Polish: home screen icon, sound, animation
 - [ ] Test with friends and adjust difficulty
