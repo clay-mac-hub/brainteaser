@@ -1,0 +1,39 @@
+# Brainteaser: the plan
+
+A web app of puzzles that get progressively harder. Free, no accounts, progress saved on the player's device.
+It may be packaged for the iPhone App Store later.
+
+## Games
+1. Lights Out (spatial): built
+2. Number Sequences (numerical)
+3. Code Breaker (deduction)
+4. Water Sort (planning)
+5. Logic Grid (reasoning from clues), built last
+
+Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sliding Blocks, Matchstick Math.
+
+## Rules shared by every game
+- 30 levels each: 10 Easy, 10 Medium, 10 Hard. Finishing a level unlocks the next.
+- 3 stars for the fewest possible moves, 2 for close, 1 for finishing. Using a hint limits you to 2.
+- Up to 3 levels per game can be skipped at a time. Solving a skipped level gives that skip back.
+
+## Steps
+- [x] Choose games and platform
+- [x] App shell: home, level picker, saved progress
+- [x] Lights Out
+- [ ] Number Sequences
+- [ ] Code Breaker
+- [ ] Water Sort
+- [ ] Logic Grid
+- [ ] Polish: daily puzzle, streaks, sound, home screen icon
+- [ ] Test with friends and adjust difficulty
+- [ ] Release
+
+## Adding a level
+Open the game's levels file, such as `js/games/lights-out-levels.js`, and add a line at the END of the list.
+Saved stars are stored by level number, so inserting in the middle would shift players' progress.
+
+## Adding a game
+1. Create `js/games/your-game.js`, using `lights-out.js` as the example.
+2. Add it to the list in `js/games/index.js`.
+The app supplies the menus, stars, saving, hints button and skips.

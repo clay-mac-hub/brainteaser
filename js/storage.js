@@ -1,0 +1,44 @@
+// Remembers stars and skipped levels on this device.
+const KEY = "brainteaser.v1";
+export const MAX_SKIPS = 3;
+
+let data = {};
+try {
+  data = JSON.parse(localStorage.getItem(KEY)) || {};
+} catch { /* no saved progress, or saving is blocked */ }
+
+function save() {
+  try {
+    localStorage.setItem(KEY, JSON.stringify(data));
+  } catch { /* the game still works, it just won't remember */ }
+}
+
+function record(gameId) {
+  return (data[gameId] ??= { stars: {}, skipped: [] });
+}
+
+export const starsFor = (gameId, n) => record(gameId).stars[n] || 0;
+export const isSkipped = (gameId, n) => record(gameId).skipped.includes(n);
+export const skipsLeft = (gameId) => MAX_SKIPS - record(gameId).skipped.length;
+export const isPassed = (gameId, n) => starsFor(gameId, n) > 0 || isSkipped(gameId, n);
+
+// The highest level the player may open.
+export function highestOpen(game) {
+  let n = 1;
+  while (n < game.levels.length && isPassed(game.id, n)) n++;
+  return n;
+}
+
+export function saveWin(gameId, n, stars) {
+  const r = record(gameId);
+  r.stars[n] = Math.max(r.stars[n] || 0, stars);
+  r.skipped = r.skipped.filter((x) => x !== n); // solving a skipped level returns the skip
+  save();
+}
+
+export function skipLevel(gameId, n) {
+  if (isPassed(gameId, n) || skipsLeft(gameId) <= 0) return false;
+  record(gameId).skipped.push(n);
+  save();
+  return true;
+}
