@@ -7,7 +7,7 @@ It may be packaged for the iPhone App Store later.
 1. Lights Out (spatial): built
 2. Number Sequences (numerical): built
 3. Code Breaker (deduction): built. The secret code is random every time
-4. Water Sort (planning)
+4. Water Sort (planning): built. Needs close to the shortest solution for 3 stars
 5. Logic Grid (reasoning from clues), built last
 
 Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sliding Blocks, Matchstick Math.
@@ -23,7 +23,7 @@ Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sli
 - [x] Lights Out
 - [x] Number Sequences
 - [x] Code Breaker
-- [ ] Water Sort
+- [x] Water Sort
 - [ ] Logic Grid
 - [ ] Polish: daily puzzle, streaks, sound, home screen icon
 - [ ] Test with friends and adjust difficulty
