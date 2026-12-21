@@ -17,6 +17,15 @@ function record(gameId) {
   return (data[gameId] ??= { stars: {}, skipped: [] });
 }
 
+// Clears a game's stars once when its levels have been replaced (see "version" in the game).
+export function prepare(games) {
+  for (const { id, version = 1 } of games) {
+    if (data[id] && (data[id].version || 1) !== version) data[id] = { stars: {}, skipped: [] };
+    if (version > 1) record(id).version = version;
+  }
+  save();
+}
+
 export const starsFor = (gameId, n) => record(gameId).stars[n] || 0;
 export const isSkipped = (gameId, n) => record(gameId).skipped.includes(n);
 export const skipsLeft = (gameId) => MAX_SKIPS - record(gameId).skipped.length;

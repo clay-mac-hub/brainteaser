@@ -1,35 +1,36 @@
-// Each string is a tube from bottom to top, and each letter is a color. "" is an empty tube.
+// Each tube is written from bottom to top, one letter per layer, and "" is an empty tube.
 // Every color must appear exactly 4 times. Letters go from a to h.
-// Add new levels at the end. The app works out the shortest solution by itself.
+// Special tubes: { layers, only: color }, { layers, lock: color } and { layers, exit: true }.
+// The rules are explained in water-sort-rules.js. Add new levels at the end.
 export default [
-  { tier: "Easy", tubes: ["baba", "bbaa", ""] }, // shortest 5, random play wins 100%
-  { tier: "Easy", tubes: ["baba", "cccb", "baac", "", ""] }, // shortest 7, random play wins 100%
-  { tier: "Easy", tubes: ["bbca", "cbcb", "acaa", "", ""] }, // shortest 8, random play wins 100%
-  { tier: "Easy", tubes: ["accb", "bcba", "acab", "", ""] }, // shortest 10, random play wins 100%
-  { tier: "Easy", tubes: ["cbba", "dbba", "dccd", "caad", "", ""] }, // shortest 10, random play wins 100%
-  { tier: "Easy", tubes: ["baca", "abdc", "dbdd", "ccba", "", ""] }, // shortest 12, random play wins 100%
-  { tier: "Easy", tubes: ["dacb", "bcca", "dcad", "badb", "", ""] }, // shortest 13, random play wins 85%
-  { tier: "Easy", tubes: ["bcab", "addc", "cabb", "dead", "ecee", "", ""] }, // shortest 13, random play wins 100%
-  { tier: "Easy", tubes: ["bcae", "eabd", "bddc", "eeac", "acdb", "", ""] }, // shortest 15, random play wins 91.25%
-  { tier: "Easy", tubes: ["ebeb", "dbab", "cacd", "cade", "eadc", "", ""] }, // shortest 17, random play wins 77.25%
-  { tier: "Medium", tubes: ["eead", "bccf", "fdda", "beba", "cffe", "cdba", "", ""] }, // shortest 16, random play wins 79%
-  { tier: "Medium", tubes: ["eafe", "cbed", "dbca", "dabf", "efca", "fcbd", "", ""] }, // shortest 20, random play wins 61%
-  { tier: "Medium", tubes: ["aagc", "bfde", "bccg", "aefd", "dgbg", "eafb", "fced", "", ""] }, // shortest 21, random play wins 65.75%
-  { tier: "Medium", tubes: ["gcfc", "dacb", "gecd", "ebda", "baaf", "fgee", "bdgf", "", ""] }, // shortest 21, random play wins 57.5%
-  { tier: "Medium", tubes: ["badc", "cadd", "bcad", "abcb", ""] }, // shortest 12, random play wins 39%
-  { tier: "Medium", tubes: ["abcd", "cdbd", "bcac", "adab", ""] }, // shortest 13, random play wins 27.5%
-  { tier: "Medium", tubes: ["befh", "cgad", "adhh", "bacg", "ffdb", "dagb", "feeg", "cech", "", ""] }, // shortest 24, random play wins 38.25%
-  { tier: "Medium", tubes: ["eheg", "bbac", "fcfc", "daae", "bgbg", "hfce", "ahdd", "hfdg", "", ""] }, // shortest 25, random play wins 28.5%
-  { tier: "Medium", tubes: ["eaca", "babe", "abce", "cdbc", "dedd", ""] }, // shortest 15, random play wins 24.25%
-  { tier: "Medium", tubes: ["babd", "adbc", "dade", "ceae", "ccbe", ""] }, // shortest 16, random play wins 11%
-  { tier: "Hard", tubes: ["bccd", "dgbb", "ecae", "fdgf", "degc", "feba", "agaf", "", ""] }, // shortest 23, random play wins 19.25%
-  { tier: "Hard", tubes: ["gbbc", "chga", "ehbd", "gfab", "hfde", "dhaf", "dece", "gafc", "", ""] }, // shortest 27, random play wins 11.75%
-  { tier: "Hard", tubes: ["ebca", "ccbf", "cafb", "ebef", "ddfa", "aded", ""] }, // shortest 18, random play wins 7.5%
-  { tier: "Hard", tubes: ["adcc", "abfb", "fcbe", "efed", "bcfd", "aead", ""] }, // shortest 19, random play wins 5.25%
-  { tier: "Hard", tubes: ["eaed", "fdga", "efgb", "bfhc", "cfdh", "ebda", "bchg", "hgac", "", ""] }, // shortest 27, random play wins 4.25%
-  { tier: "Hard", tubes: ["eggf", "gdda", "ebec", "bdeg", "cfcf", "abab", "cafd", ""] }, // shortest 21, random play wins 2%
-  { tier: "Hard", tubes: ["cgdb", "bbce", "fcac", "ebda", "aged", "fgfg", "aedf", ""] }, // shortest 22, random play wins 1.75%
-  { tier: "Hard", tubes: ["fedc", "ghgb", "hfgf", "ecea", "hefd", "cghd", "cbaa", "bdba", ""] }, // shortest 25, random play wins 1.75%
-  { tier: "Hard", tubes: ["debc", "ahed", "bcbd", "agah", "ffah", "gbde", "efcf", "ghgc", ""] }, // shortest 26, random play wins 0%
-  { tier: "Hard", tubes: ["gcea", "cfgh", "fcgh", "egdh", "bcda", "adbh", "ebdb", "efaf", ""] }, // shortest 26, random play wins 0.25%
+  { tier: "Easy", tubes: ["aaba", "bbba", ""] }, // shortest 4, obvious play wins 100%, twists 0, traps 0
+  { tier: "Easy", tubes: ["cbaa", "cbca", "bcba", "", ""] }, // shortest 9, obvious play wins 100%, twists 0, traps 0
+  { tier: "Easy", tubes: ["bcdc", "aadd", "cbba", "acbd", ""] }, // shortest 10, obvious play wins 68%, twists 0, traps 1
+  { tier: "Easy", tubes: ["cdac", "abab", "dacc", "bbdd", ""] }, // shortest 10, obvious play wins 33%, twists 0, traps 2
+  { tier: "Easy", tubes: ["bcdb", "bdca", "aabc", "cadd", ""] }, // shortest 11, obvious play wins 23%, twists 0, traps 1
+  { tier: "Easy", tubes: ["eecd", "eecb", "aabd", "bcab", "cdad", ""] }, // shortest 13, obvious play wins 7%, twists 0, traps 3
+  { tier: "Easy", tubes: ["aaca", "ddcb", "ddab", "bccb", ""] }, // shortest 11, obvious play wins 0%, twists 1, traps 5
+  { tier: "Easy", tubes: ["eccc", "ebed", "eaad", "cbad", "bbad", ""] }, // shortest 14, obvious play wins 0%, twists 1, traps 7
+  { tier: "Easy", tubes: ["bddc", "caac", "bbac", "dbad", ""] }, // shortest 12, obvious play wins 0%, twists 1, traps 6
+  { tier: "Easy", tubes: ["ebcd", "bead", "cbac", "daae", "bced", ""] }, // shortest 17, obvious play wins 0%, twists 1, traps 6
+  { tier: "Medium", tubes: ["ddbe", "beac", "caac", "eddb", "ebac", ""] }, // shortest 15, obvious play wins 0%, twists 1, traps 5
+  { tier: "Medium", tubes: ["bfdc", "afea", "cfac", "bdee", "bfbd", "aced", ""] }, // shortest 20, obvious play wins 0%, twists 0, traps 13
+  { tier: "Medium", tubes: ["baac", "bccd", "bbaa", "dcdd", "", { layers: "", only: "b" }] }, // shortest 11, obvious play wins 19%, twists 0, traps 1
+  { tier: "Medium", tubes: ["bebb", "adbc", "eaec", "ecdc", "aadd", "", { layers: "", only: "a" }] }, // shortest 16, obvious play wins 0%, twists 1, traps 2
+  { tier: "Medium", tubes: ["ecad", "abad", "dbee", "accc", "dbbe", "", { layers: "", only: "a" }] }, // shortest 15, obvious play wins 0%, twists 1, traps 2
+  { tier: "Medium", tubes: ["adcb", "dbbd", "cccd", { layers: "baaa", lock: "d" }, ""] }, // shortest 9, obvious play wins 26%, twists 0, traps 3
+  { tier: "Medium", tubes: ["aaeb", "ecdc", "abeb", "acbd", "eddc", "", { layers: "", lock: "e" }] }, // shortest 17, obvious play wins 0%, twists 0, traps 9
+  { tier: "Medium", tubes: ["bbce", "baee", "ddad", "bdca", "ecca", "", { layers: "", lock: "e" }] }, // shortest 15, obvious play wins 0%, twists 1, traps 4
+  { tier: "Medium", tubes: ["dbbe", "ccbd", "dcae", "daba", { layers: "eeca", lock: "d" }, "", { layers: "", only: "d" }] }, // shortest 17, obvious play wins 0%, twists 1, traps 5
+  { tier: "Medium", tubes: ["abbc", "ddec", "dabe", "cdba", { layers: "aeec", lock: "d" }, "", { layers: "", only: "a" }] }, // shortest 17, obvious play wins 0%, twists 1, traps 5
+  { tier: "Hard", tubes: ["dcad", "abad", "cbac", { layers: "cdbb", exit: true }, "", ""] }, // shortest 13, obvious play wins 27%, twists 0, traps 3
+  { tier: "Hard", tubes: ["bcad", "aeeb", "ecad", "ecab", { layers: "ddbc", exit: true }, "", ""] }, // shortest 16, obvious play wins 0%, twists 1, traps 8
+  { tier: "Hard", tubes: ["aceb", "bccd", "dbee", "baad", { layers: "daec", exit: true }, "", ""] }, // shortest 15, obvious play wins 1%, twists 1, traps 5
+  { tier: "Hard", tubes: ["bddc", "abec", "beab", "deaa", { layers: "dcce", exit: true }, "", { layers: "", only: "b" }] }, // shortest 16, obvious play wins 0%, twists 1, traps 7
+  { tier: "Hard", tubes: ["caab", "ceae", "abbd", { layers: "cdee", lock: "b" }, { layers: "cddb", exit: true }, "", ""] }, // shortest 16, obvious play wins 0%, twists 1, traps 9
+  { tier: "Hard", tubes: ["eaea", "bbfa", "ebfd", "cdcd", "ccab", { layers: "fedf", exit: true }, "", { layers: "", only: "c" }] }, // shortest 20, obvious play wins 0%, twists 1, traps 7
+  { tier: "Hard", tubes: ["bacd", "bdcf", "eaad", "ebbc", { layers: "dafe", lock: "b" }, { layers: "cfef", exit: true }, "", ""] }, // shortest 21, obvious play wins 0%, twists 2, traps 13
+  { tier: "Hard", tubes: ["ddbb", "dcea", "cbdc", { layers: "aeea", lock: "b" }, { layers: "ebca", exit: true }, "", { layers: "", only: "d" }] }, // shortest 17, obvious play wins 0%, twists 1, traps 5
+  { tier: "Hard", tubes: ["eaab", "cdcc", "dbed", "fbbe", { layers: "dfea", lock: "b" }, { layers: "acff", exit: true }, "", { layers: "", only: "d" }] }, // shortest 19, obvious play wins 0%, twists 1, traps 5
+  { tier: "Hard", tubes: ["aced", "bceb", "dfaa", "bcfe", "cafb", { layers: "ddef", exit: true }, "", { layers: "", lock: "d" }, { layers: "", only: "d" }] }, // shortest 21, obvious play wins 0%, twists 1, traps 5
 ];

@@ -140,7 +140,7 @@ function showPlay(game, n, mixed = false) {
     controls.replaceChildren(
       ...(play.undo ? [h("button", { type: "button", onclick: () => play.undo() }, "Undo")] : []),
       ...(play.restart ? [h("button", { type: "button", onclick: () => play.restart() }, "Restart")] : []),
-      h("button", { type: "button", onclick: () => { if (play.hint()) usedHint = true; } }, "Hint"));
+      h("button", { type: "button", onclick: () => { if (play.hint()) usedHint = true; } }, play.hintLabel ?? "Hint"));
     footer.replaceChildren(...skipButton());
   }
 
@@ -201,5 +201,6 @@ function route() {
   window.scrollTo(0, 0);
 }
 
+store.prepare(games);
 window.addEventListener("hashchange", route);
 route();

@@ -7,10 +7,13 @@ It may be packaged for the iPhone App Store later.
 1. Lights Out (spatial): built
 2. Number Sequences (numerical): built
 3. Code Breaker (deduction): built. The secret code is random every time
-4. Water Sort (planning): built. Needs close to the shortest solution for 3 stars
+4. Water Sort (planning): built. Needs close to the shortest solution for 3 stars.
+   Levels are chosen to punish obvious pours, and add color-only, locked and pour-out-only tubes
 5. Logic Grid (reasoning from clues): built. Every puzzle has one answer and never needs guessing
+6. Memory Patterns (memory): built. The pattern is random every time. Twists: reversed, mirrored, turned, decoys
+7. Sliding Blocks (planning ahead): built. Levels are chosen for detours, not length, and some have fixed walls
 
-Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sliding Blocks, Matchstick Math.
+Ideas for later: Word Ladder, Group the Words, Mini Sudoku, Matchstick Math.
 
 ## Rules shared by every game
 - 30 levels each: 10 Easy, 10 Medium, 10 Hard. Finishing a level unlocks the next.
@@ -30,6 +33,8 @@ Once a game is finished, it offers skipped levels first, then levels without 3 s
 - [x] Code Breaker
 - [x] Water Sort
 - [x] Logic Grid
+- [x] Memory Patterns
+- [x] Sliding Blocks
 - [x] Mixed Bag (replaces the daily puzzle and streaks)
 - [ ] Polish: home screen icon, sound, animation
 - [ ] Test with friends and adjust difficulty

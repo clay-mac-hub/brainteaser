@@ -198,6 +198,20 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .layer:first-child { border-radius: 0 0 20px 20px; }
 .tube.picked { transform: translateY(-12px); box-shadow: inset 0 0 0 2px var(--text); }
 .tube.complete { box-shadow: inset 0 0 0 2px var(--accent); cursor: default; }
+.rack.signed { row-gap: 46px; padding-bottom: 26px; }
+.tube { position: relative; }
+.tube.only { box-shadow: inset 0 0 0 3px var(--only); }
+.tube.locked { box-shadow: none; outline: 2px dashed var(--line); outline-offset: -2px; cursor: default; }
+.tube.locked .layer { opacity: 0.4; }
+.tube.exit { border-radius: 8px; }
+.tube.exit .layer:first-child { border-radius: 0; }
+.sign { display: flex; justify-content: center; align-items: center; gap: 3px; height: 20px; }
+.tube .sign { position: absolute; top: calc(100% + 6px); left: 0; width: 100%; }
+.sign > svg { width: 17px; height: 17px; fill: var(--text); }
+.sign .token { width: 20px; height: 20px; }
+.legend { margin: 14px 0 0; padding: 0; list-style: none; color: var(--soft); font-size: 15px; }
+.legend li { display: grid; grid-template-columns: 44px 1fr; align-items: center; gap: 8px; padding: 3px 0; }
+.legend .sign { justify-content: flex-end; }
 .tube.hinted { outline: 3px solid var(--hint); outline-offset: 3px; }
 
 /* Logic Grid */
@@ -269,6 +283,69 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
 .check-answer:disabled { background: none; box-shadow: inset 0 0 0 1px var(--line); color: var(--soft); cursor: default; }
 .check-answer[hidden] { display: none; }
 
+/* Memory Patterns */
+.memory {
+  display: grid;
+  grid-template-columns: repeat(var(--n), 1fr);
+  gap: calc(24px / var(--n) + 3px);
+  width: min(100%, 44svh, 330px);
+  margin: 0 auto 20px;
+}
+.memory.turned { transform: rotate(90deg); }
+.tile {
+  aspect-ratio: 1;
+  padding: 0;
+  border: 0;
+  border-radius: 18%;
+  background: var(--panel);
+  box-shadow: inset 0 0 0 2px var(--line);
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 700;
+}
+.tile:disabled { cursor: default; }
+.memory.turned .tile { transform: rotate(-90deg); }
+.tile.lit, .tile.found { background: var(--accent); box-shadow: none; }
+.tile.decoy, .tile.wrong { background: #6d8f96; box-shadow: none; }
+.tile.decoy::before, .tile.wrong::before { content: "✕"; font-size: 28px; }
+
+/* Sliding Blocks */
+.yard {
+  width: min(100%, 48svh, 335px);
+  margin: 0 auto;
+  padding: 8px;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  position: relative;
+}
+/* the way out, level with the third row */
+.yard::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: calc(8px + (100% - 16px) / 6 * 2);
+  width: 3px;
+  height: calc((100% - 16px) / 6);
+  background: var(--bg);
+}
+.yard-inside { position: relative; aspect-ratio: 1; }
+.block, .wall {
+  position: absolute;
+  left: calc(var(--x) * 100% / 6 + 2px);
+  top: calc(var(--y) * 100% / 6 + 2px);
+  width: calc(var(--w, 1) * 100% / 6 - 4px);
+  height: calc(var(--h, 1) * 100% / 6 - 4px);
+  border-radius: 9px;
+}
+.block { padding: 0; border: 0; background: #4d7f8b; cursor: grab; touch-action: none; }
+.block.down { background: #3a6470; }
+.block.main { background: var(--accent); display: grid; place-items: center; }
+.block svg { width: 26px; height: 26px; fill: var(--ink); }
+.block.held { cursor: grabbing; filter: brightness(1.15); }
+.block.hinted { outline: 3px solid var(--hint); outline-offset: 1px; z-index: 1; }
+.block.out { box-shadow: 0 0 24px rgb(214 232 106 / 0.5); }
+.wall { background: repeating-linear-gradient(45deg, var(--line) 0 5px, transparent 5px 10px); box-shadow: inset 0 0 0 2px var(--line); }
+
 @media (hover: hover) {
   .keypad button:not(.check):hover { background: var(--line); }
   .controls button:hover, a.level:not(.current):hover { background: var(--line); }
@@ -278,4 +355,6 @@ button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulat
   .light { transition: background-color 0.15s, box-shadow 0.15s, transform 0.1s; }
   .light:active { transform: scale(0.94); }
   .tube { transition: transform 0.12s; }
+  .memory { transition: transform 0.8s ease-in-out; }
+  .block:not(.held) { transition: left 0.12s, top 0.12s; }
 }
