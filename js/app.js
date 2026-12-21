@@ -29,6 +29,12 @@ function showHome() {
       h("h1", {}, "Brainteaser"),
       h("p", {}, "Puzzles that start easy and get properly hard.")),
     h("ul", { class: "games" },
+      h("li", {},
+        h("a", { class: "game mixed", href: "#/mixed" },
+          h("span", { class: "game-name" }, "Mixed Bag"),
+          h("span", { class: "game-tag" }, "A different game every time, at your level"),
+          h("span", { class: "swatches", "aria-hidden": "true" },
+            ...games.map((game) => h("span", { style: `background: ${game.color}` }))))),
       ...games.map((game) => {
         const solved = game.levels.filter((_, i) => store.starsFor(game.id, i + 1)).length;
         return h("li", {},
@@ -76,9 +82,34 @@ function showLevels(game) {
           })))));
 }
 
-function showPlay(game, n) {
+// Mixed Bag: a random game, never the same one twice in a row, at the player's own level.
+let lastMixed = null;
+
+function showMixed() {
+  const choices = games.filter((game) => game !== lastMixed);
+  const game = randomFrom(choices);
+  lastMixed = game;
+  showPlay(game, mixedLevel(game), true);
+  window.scrollTo(0, 0);
+}
+
+// The level the player is up to. Once a game is finished: skipped levels first,
+// then levels without full stars, then anything.
+function mixedLevel(game) {
+  const current = store.highestOpen(game);
+  if (!store.isPassed(game.id, current)) return current;
+  const all = game.levels.map((_, i) => i + 1);
+  const skipped = all.filter((n) => store.isSkipped(game.id, n));
+  const improvable = all.filter((n) => store.starsFor(game.id, n) < 3);
+  return randomFrom([skipped, improvable, all].find((list) => list.length));
+}
+
+const randomFrom = (list) => list[Math.floor(Math.random() * list.length)];
+
+function showPlay(game, n, mixed = false) {
   const level = game.levels[n - 1];
   document.title = `${game.name}, level ${n}`;
+  app.style.setProperty("--accent", game.color);
   let usedHint = false;
 
   const status = h("p", { class: "status", role: "status" });
@@ -89,9 +120,11 @@ function showPlay(game, n) {
 
   app.replaceChildren(
     h("nav", { class: "bar" },
-      h("a", { class: "back", href: `#/${game.id}` }, "‹ Levels"),
-      h("span", { class: "bar-note" }, level.tier)),
-    h("h1", { class: "play-title" }, `Level ${n}`),
+      mixed
+        ? h("a", { class: "back", href: "#/" }, "‹ All games")
+        : h("a", { class: "back", href: `#/${game.id}` }, "‹ Levels"),
+      h("span", { class: "bar-note" }, mixed ? `Level ${n}, ${level.tier}` : level.tier)),
+    h("h1", { class: "play-title" }, mixed ? game.name : `Level ${n}`),
     ...(n === 1 ? [h("p", { class: "how" }, game.howTo)] : []),
     status, board, controls, footer, below);
 
@@ -112,7 +145,9 @@ function showPlay(game, n) {
   }
 
   // A list with the skip button, or an empty list when skipping doesn't apply.
+  // In Mixed Bag, moving on to another game is free and leaves this level for later.
   function skipButton() {
+    if (mixed) return [h("button", { type: "button", class: "quiet", onclick: showMixed }, "Try a different game")];
     if (store.isPassed(game.id, n) || n >= game.levels.length) return [];
     const left = store.skipsLeft(game.id);
     return [h("button", {
@@ -125,7 +160,7 @@ function showPlay(game, n) {
   function showLoss(message) {
     status.textContent = message;
     controls.replaceChildren();
-    const again = h("button", { type: "button", class: "primary", onclick: () => showPlay(game, n) }, "Try again");
+    const again = h("button", { type: "button", class: "primary", onclick: () => showPlay(game, n, mixed) }, "Try again");
     footer.replaceChildren(again, ...skipButton());
     again.focus({ preventScroll: true });
   }
@@ -134,16 +169,18 @@ function showPlay(game, n) {
     const earned = usedHint ? Math.min(got, 2) : got;
     store.saveWin(game.id, n, earned);
     const hasNext = n < game.levels.length;
-    const next = h("a", {
-      class: "primary", href: hasNext ? levelLink(game, n + 1) : `#/${game.id}`,
-    }, hasNext ? "Next level" : "Back to levels");
+    const next = mixed
+      ? h("button", { type: "button", class: "primary", onclick: showMixed }, "Next puzzle")
+      : h("a", {
+          class: "primary", href: hasNext ? levelLink(game, n + 1) : `#/${game.id}`,
+        }, hasNext ? "Next level" : "Back to levels");
     status.textContent = earned === 3 ? "Solved perfectly"
       : usedHint ? `${message}, with a hint`
       : `${message}. ${tip}`;
     controls.replaceChildren(stars(earned));
     footer.replaceChildren(
       next,
-      h("button", { type: "button", class: "quiet", onclick: () => showPlay(game, n) }, "Play again"));
+      h("button", { type: "button", class: "quiet", onclick: () => showPlay(game, n, mixed) }, "Play again"));
     next.focus({ preventScroll: true });
   }
 }
@@ -153,7 +190,8 @@ function route() {
   const [, gameId, number] = location.hash.split("/");
   const game = games.find((g) => g.id === gameId);
   if (game) app.style.setProperty("--accent", game.color);
-  if (!game) showHome();
+  if (gameId === "mixed") showMixed();
+  else if (!game) showHome();
   else if (!number) showLevels(game);
   else {
     const n = Number(number);

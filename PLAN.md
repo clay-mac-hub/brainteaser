@@ -17,6 +17,11 @@ Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sli
 - 3 stars for the fewest possible moves (or a first try), 2 for close, 1 for finishing. Using a hint limits you to 2.
 - Up to 3 levels per game can be skipped at a time. Solving a skipped level gives that skip back.
 
+## Mixed Bag
+Picks a random game, never the same one twice in a row, at the player's current level in that game.
+Wins count toward that game's normal progress. Moving on to a different game is free.
+Once a game is finished, it offers skipped levels first, then levels without 3 stars, then any level.
+
 ## Steps
 - [x] Choose games and platform
 - [x] App shell: home, level picker, saved progress
@@ -25,7 +30,8 @@ Ideas for later: Word Ladder, Group the Words, Memory Patterns, Mini Sudoku, Sli
 - [x] Code Breaker
 - [x] Water Sort
 - [x] Logic Grid
-- [ ] Polish: daily puzzle, streaks, sound, home screen icon
+- [x] Mixed Bag (replaces the daily puzzle and streaks)
+- [ ] Polish: home screen icon, sound, animation
 - [ ] Test with friends and adjust difficulty
 - [ ] Release
 
