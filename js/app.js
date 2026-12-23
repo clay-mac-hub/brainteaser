@@ -38,7 +38,9 @@ function showHome() {
       ...games.map((game) => {
         const solved = store.solvedCount(game);
         return h("li", {},
-          h("a", { class: "game", href: `#/${game.id}`, style: `--accent: ${game.color}` },
+          h("a", { class: game.theme ? `game card-${game.theme}` : "game", href: `#/${game.id}`, style: `--accent: ${game.color}` },
+            // A game with its own look gets a picture on its card too (see the css for card-<theme>).
+            ...(game.theme ? [h("span", { class: "card-art", "aria-hidden": "true" }, h("span", { class: "card-glow" }), h("span", { class: "card-cart" }))] : []),
             h("span", { class: "game-name" }, game.name),
             h("span", { class: "game-tag" }, game.tagline),
             h("span", { class: "game-count" }, game.choose ? `${solved} solved` : `${solved} of ${game.levels.length}`)));
