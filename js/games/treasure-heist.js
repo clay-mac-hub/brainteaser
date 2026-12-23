@@ -1,3 +1,6 @@
+// Treasure Heist: the sliding-block puzzle, dressed as a temple with a gold cart to steal.
+// The levels and rules files keep their old Sliding Blocks names. Puzzles are drawn mirrored,
+// so the cart leaves by the tunnel on the left; inside, block A still heads for the right edge.
 import levels from "./sliding-blocks-levels.js";
 import { SIZE, isSolved, load, reach, solve } from "./sliding-blocks-rules.js";
 
@@ -22,7 +25,7 @@ function start(el, level, { onStatus, onWin }) {
   for (const w of puzzle.walls) {
     const wall = document.createElement("span");
     wall.className = "wall";
-    wall.style.cssText = `--x: ${w % SIZE}; --y: ${Math.floor(w / SIZE)}`;
+    wall.style.cssText = `--x: ${SIZE - 1 - (w % SIZE)}; --y: ${Math.floor(w / SIZE)}`;
     board.append(wall);
   }
   const clue = document.createElement("p");
@@ -32,16 +35,17 @@ function start(el, level, { onStatus, onWin }) {
   const buttons = puzzle.blocks.map((block, i) => {
     const b = document.createElement("button");
     b.type = "button";
-    b.className = `block ${block.across ? "across" : "down"}${i === 0 ? " main" : ""}`;
+    // Every other stone carries the carved square, as in the painting.
+    b.className = `block ${block.across ? "across" : "down"} len${block.length}${i === 0 ? " main" : i % 2 ? " mark" : ""}`;
     b.style.setProperty("--w", block.across ? block.length : 1);
     b.style.setProperty("--h", block.across ? 1 : block.length);
-    if (i === 0) b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M22 12 12 3v5.500H2v7h10V21z"/></svg>';
     b.addEventListener("pointerdown", (e) => grab(e, i));
     b.addEventListener("pointermove", move);
     b.addEventListener("pointerup", drop);
     b.addEventListener("pointercancel", drop);
     b.addEventListener("keydown", (e) => {
-      const step = (block.across ? { ArrowLeft: -1, ArrowRight: 1 } : { ArrowUp: -1, ArrowDown: 1 })[e.key];
+      // Across blocks are drawn mirrored, so the left arrow moves them toward the right edge.
+      const step = (block.across ? { ArrowLeft: 1, ArrowRight: -1 } : { ArrowUp: -1, ArrowDown: 1 })[e.key];
       if (!step || done) return;
       e.preventDefault();
       const [low, high] = reach(puzzle, places, i);
@@ -52,9 +56,10 @@ function start(el, level, { onStatus, onWin }) {
   });
   el.append(frame, clue);
 
+  // Drawn mirrored left to right: the right edge of the puzzle is the left side of the screen.
   function place(i, at) {
-    const { across, line } = puzzle.blocks[i];
-    buttons[i].style.setProperty("--x", across ? at : line);
+    const { across, line, length } = puzzle.blocks[i];
+    buttons[i].style.setProperty("--x", across ? SIZE - at - length : SIZE - 1 - line);
     buttons[i].style.setProperty("--y", across ? line : at);
   }
 
@@ -63,10 +68,10 @@ function start(el, level, { onStatus, onWin }) {
       place(i, places[i]);
       buttons[i].classList.remove("hinted");
       buttons[i].setAttribute("aria-label",
-        `${i === 0 ? "Main block" : `Block ${block.name}`}, slides ${block.across ? "left and right" : "up and down"}, ` +
-        `row ${(block.across ? block.line : places[i]) + 1}, column ${(block.across ? places[i] : block.line) + 1}`);
+        `${i === 0 ? "Gold cart" : `Stone ${block.name}`}, slides ${block.across ? "left and right" : "up and down"}, ` +
+        `row ${(block.across ? block.line : places[i]) + 1}, column ${(block.across ? SIZE - places[i] - block.length : SIZE - 1 - block.line) + 1}`);
     });
-    clue.textContent = puzzle.walls.length ? "Striped squares are walls. They never move." : "";
+    clue.textContent = puzzle.walls.length ? "Carved temple blocks never move." : "";
     hinted = false;
     onStatus(`${count(history.length)}, 3 stars in ${three}`);
   }
@@ -83,7 +88,8 @@ function start(el, level, { onStatus, onWin }) {
     if (!drag || e.pointerId !== drag.id) return;
     const now = puzzle.blocks[drag.i].across ? e.clientX : e.clientY;
     const cell = board.clientWidth / SIZE;
-    drag.at = Math.min(drag.high, Math.max(drag.low, places[drag.i] + (now - drag.from) / cell));
+    const by = (now - drag.from) / cell;
+    drag.at = Math.min(drag.high, Math.max(drag.low, places[drag.i] + (puzzle.blocks[drag.i].across ? -by : by)));
     place(drag.i, drag.at);
   }
 
@@ -109,7 +115,7 @@ function start(el, level, { onStatus, onWin }) {
     const used = history.length;
     onWin({
       stars: used <= three ? 3 : used <= Math.ceil(three * 1.3) ? 2 : 1,
-      message: `Freed in ${count(used)}`,
+      message: `Escaped in ${count(used)}`,
       tip: `3 stars needs ${three}.`,
     });
   }
@@ -132,9 +138,9 @@ function start(el, level, { onStatus, onWin }) {
       if (done || hinted) return false;
       const { block, to } = solve(puzzle, places)[0];
       const by = to - places[block];
-      const way = puzzle.blocks[block].across ? (by < 0 ? "left" : "right") : by < 0 ? "up" : "down";
+      const way = puzzle.blocks[block].across ? (by < 0 ? "right" : "left") : by < 0 ? "up" : "down";
       buttons[block].classList.add("hinted");
-      clue.textContent = `Slide the outlined block ${way} ${Math.abs(by)} ${Math.abs(by) === 1 ? "space" : "spaces"}.`;
+      clue.textContent = `Slide the glowing ${block === 0 ? "cart" : "stone"} ${way} ${Math.abs(by)} ${Math.abs(by) === 1 ? "space" : "spaces"}.`;
       hinted = true;
       return true;
     },
@@ -142,11 +148,13 @@ function start(el, level, { onStatus, onWin }) {
 }
 
 export default {
-  id: "sliding-blocks",
-  name: "Sliding Blocks",
-  tagline: "Clear a path to the exit",
-  howTo: "Drag blocks out of the way so the one with the arrow can slide out on the right. Blocks only move along their length. Sliding one any distance counts as one move.",
-  color: "#d6e86a",
+  id: "treasure-heist",
+  name: "Treasure Heist",
+  tagline: "Slide the stones, steal the gold",
+  howTo: "Drag the stones out of the way so the gold cart can roll out through the tunnel on the left. Stones only move along their length. Sliding one any distance counts as one move.",
+  color: "#e2b65a",
+  theme: "heist", // the play screen is drawn as the temple (see css)
+  adopt: [["sliding-blocks", 0]], // keep stars won when this game was Sliding Blocks
   levels,
   start,
 };

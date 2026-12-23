@@ -8,12 +8,12 @@ import logicGrid from "./logic-grid.js";
 import memoryPatterns from "./memory-patterns.js";
 import safeCracker from "./safe-cracker.js";
 import safePath from "./safe-path.js";
-import slidingBlocks from "./sliding-blocks.js";
+import treasureHeist from "./treasure-heist.js";
 import truthAndLies from "./truth-and-lies.js";
 import waterSort from "./water-sort.js";
 
 export const games = [
-  lightsOut, crackThePattern, codeBreaker, waterSort, logicGrid, memoryPatterns, slidingBlocks,
+  lightsOut, crackThePattern, codeBreaker, waterSort, logicGrid, memoryPatterns, treasureHeist,
   dominoRegions, truthAndLies, safePath, safeCracker,
 ];
 

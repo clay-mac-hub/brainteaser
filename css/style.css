@@ -328,7 +328,7 @@ a.quiet { display: inline-block; }
 .tile.decoy, .tile.wrong { background: #6d8f96; box-shadow: none; }
 .tile.decoy::before, .tile.wrong::before { content: "✕"; font-size: 28px; }
 
-/* Sliding Blocks */
+/* Treasure Heist: the board's plain look (its temple look follows below) */
 .yard {
   width: min(100%, 48svh, 335px);
   margin: 0 auto;
@@ -364,6 +364,111 @@ a.quiet { display: inline-block; }
 .block.hinted { outline: 3px solid var(--hint); outline-offset: 1px; z-index: 1; }
 .block.out { box-shadow: 0 0 24px rgb(214 232 106 / 0.5); }
 .wall { background: repeating-linear-gradient(45deg, var(--line) 0 5px, transparent 5px 10px); box-shadow: inset 0 0 0 2px var(--line); }
+
+/* Treasure Heist's temple look. Positions are pixels of the painting it comes from (1086 wide),
+   scaled by --u, so the words and board land exactly where the painting leaves room for them. */
+body:has(#app[data-theme="heist"]) { background: #1c130b url("../img/heist/rock.webp") 0 0 / 180px; }
+#app[data-theme="heist"] {
+  --u: calc(min(100vw, 480px) / 1086);
+  --top: env(safe-area-inset-top, 0px);
+  --gold: #f4e0b3;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100svh;
+  padding: calc(var(--top) + 1232 * var(--u)) 0 calc(130 * var(--u) + env(safe-area-inset-bottom, 0px));
+  background: url("../img/heist/background.webp") center var(--top) / 100% auto no-repeat, #1c130b url("../img/heist/rock.webp") 0 0 / 180px;
+  color: var(--gold);
+  font-family: Palatino, "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  text-shadow: 0 calc(3 * var(--u)) calc(4 * var(--u)) #000, 0 0 calc(10 * var(--u)) rgb(0 0 0 / 0.7);
+}
+/* soften the edge where the painting meets the plain rock */
+#app[data-theme="heist"]::before {
+  content: ""; position: absolute; left: 0; right: 0; top: calc(var(--top) + 1150 * var(--u)); height: calc(170 * var(--u));
+  background: linear-gradient(transparent, rgb(20 13 7 / 0.8) 50%, transparent); pointer-events: none;
+}
+/* rocks in the bottom corners */
+#app[data-theme="heist"]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: calc(112 * var(--u)); pointer-events: none;
+  background: url("../img/heist/rocks-left.webp") left bottom / calc(96 * var(--u)) auto no-repeat,
+    url("../img/heist/rocks-right.webp") right bottom / calc(96 * var(--u)) auto no-repeat;
+}
+#app[data-theme="heist"] .bar {
+  position: absolute; z-index: 1; margin: 0; top: calc(var(--top) + 62 * var(--u)); left: calc(116 * var(--u)); right: calc(118 * var(--u));
+  transform: translateY(-50%); color: var(--gold); font-size: calc(46 * var(--u));
+}
+#app[data-theme="heist"] .back { padding: 10px 14px 10px 0; }
+#app[data-theme="heist"] .play-title {
+  position: absolute; left: 0; right: 0; top: calc(var(--top) + 130 * var(--u)); transform: translateY(-50%);
+  font-size: calc(86 * var(--u)); font-weight: 700; letter-spacing: calc(1 * var(--u)); color: #f3d9a4;
+  text-shadow: 0 calc(-1 * var(--u)) 0 #fff3d4, 0 calc(4 * var(--u)) 0 #3b2310, 0 calc(7 * var(--u)) calc(8 * var(--u)) #000, 0 0 calc(18 * var(--u)) rgb(0 0 0 / 0.6);
+}
+#app[data-theme="heist"] .status {
+  position: absolute; left: calc(40 * var(--u)); right: calc(40 * var(--u)); top: calc(var(--top) + 208 * var(--u)); transform: translateY(-50%);
+  margin: 0; color: var(--gold); font-size: calc(46 * var(--u)); line-height: 1.1;
+}
+#app[data-theme="heist"] .board { position: absolute; left: calc(216 * var(--u)); top: calc(var(--top) + 441 * var(--u)); width: calc(681 * var(--u)); }
+#app[data-theme="heist"] .yard { width: 100%; padding: 0; border: 0; border-radius: 0; }
+#app[data-theme="heist"] .yard::after { content: none; }
+#app[data-theme="heist"] .clue { margin: calc(26 * var(--u)) calc(-60 * var(--u)) 0; text-align: center; font-size: calc(36 * var(--u)); line-height: 1.2; }
+#app[data-theme="heist"] .block, #app[data-theme="heist"] .wall {
+  left: calc(var(--x) * 100% / 6 + 4 * var(--u)); top: calc(var(--y) * 100% / 6 + 4 * var(--u));
+  width: calc(var(--w, 1) * 100% / 6 - 8 * var(--u)); height: calc(var(--h, 1) * 100% / 6 - 8 * var(--u));
+  border-radius: calc(16 * var(--u));
+}
+#app[data-theme="heist"] .block {
+  background: center / 100% 100% no-repeat;
+  filter: drop-shadow(0 calc(8 * var(--u)) calc(7 * var(--u)) rgb(0 0 0 / 0.7));
+}
+#app[data-theme="heist"] .block.across.len2 { background-image: url("../img/heist/stone-a2.webp"); }
+#app[data-theme="heist"] .block.across.len3 { background-image: url("../img/heist/stone-a3.webp"); }
+#app[data-theme="heist"] .block.down.len2 { background-image: url("../img/heist/stone-d2.webp"); }
+#app[data-theme="heist"] .block.down.len3 { background-image: url("../img/heist/stone-d3.webp"); }
+#app[data-theme="heist"] .block.across.len2.mark { background-image: url("../img/heist/stone-a2-mark.webp"); }
+#app[data-theme="heist"] .block.across.len3.mark { background-image: url("../img/heist/stone-a3-mark.webp"); }
+#app[data-theme="heist"] .block.down.len2.mark { background-image: url("../img/heist/stone-d2-mark.webp"); }
+#app[data-theme="heist"] .block.down.len3.mark { background-image: url("../img/heist/stone-d3-mark.webp"); }
+#app[data-theme="heist"] .block.across.main {
+  background-image: url("../img/heist/cart.webp");
+  filter: drop-shadow(0 0 calc(14 * var(--u)) rgb(255 190 70 / 0.55));
+}
+#app[data-theme="heist"] .block.held { filter: drop-shadow(0 calc(14 * var(--u)) calc(10 * var(--u)) rgb(0 0 0 / 0.75)) brightness(1.12); }
+#app[data-theme="heist"] .block.hinted {
+  outline: none;
+  filter: drop-shadow(0 0 calc(5 * var(--u)) #fff1b8) drop-shadow(0 0 calc(16 * var(--u)) #ffc94a) brightness(1.08);
+}
+#app[data-theme="heist"] .block.out { box-shadow: none; opacity: 0; transform: translateX(-130%); }
+#app[data-theme="heist"] .wall {
+  background: url("../img/heist/wall.webp") center / 100% 100%;
+  box-shadow: inset 0 calc(4 * var(--u)) calc(8 * var(--u)) rgb(0 0 0 / 0.7), 0 0 0 calc(2 * var(--u)) #1d1209;
+}
+/* Buttons are the painting's own stone plates. */
+#app[data-theme="heist"] .controls { order: 1; position: relative; gap: calc(47 * var(--u)); min-height: calc(96 * var(--u)); margin: calc(8 * var(--u)) 0 0; }
+#app[data-theme="heist"] .controls button {
+  flex: 0 0 calc(266 * var(--u)); max-width: none; height: calc(96 * var(--u)); min-height: 44px; border-radius: calc(30 * var(--u));
+  background: url("../img/heist/button.webp") center / 100% 100%;
+  color: var(--gold); font-size: max(15px, calc(46 * var(--u)));
+}
+#app[data-theme="heist"] .controls .stars { font-size: max(30px, calc(90 * var(--u))); line-height: calc(96 * var(--u)); text-shadow: 0 2px 4px #000; }
+#app[data-theme="heist"] .star { color: rgb(255 240 210 / 0.22); }
+#app[data-theme="heist"] .star.got { color: #ffcf4a; text-shadow: 0 0 12px rgb(255 190 70 / 0.6), 0 2px 3px #000; }
+#app[data-theme="heist"] .footer { order: 2; position: relative; margin-top: calc(24 * var(--u)); padding: 0 calc(97 * var(--u)); }
+#app[data-theme="heist"] .quiet { color: var(--gold); font-size: max(15px, calc(44 * var(--u))); }
+#app[data-theme="heist"] .quiet:disabled { color: rgb(244 224 179 / 0.55); }
+#app[data-theme="heist"] .primary {
+  border: calc(30 * var(--u)) solid transparent; border-radius: 0; padding: 0;
+  border-image: url("../img/heist/button.webp") 30 fill / calc(30 * var(--u)) stretch;
+  background: none; color: #ffe6a8; font-size: max(17px, calc(52 * var(--u))); line-height: calc(40 * var(--u)); min-height: calc(96 * var(--u));
+}
+#app[data-theme="heist"] .how { order: 3; position: relative; margin: calc(30 * var(--u)) calc(70 * var(--u)) 0; text-align: center; color: #ead8b4; }
+#app[data-theme="heist"] .below { order: 4; position: relative; }
+@media (hover: hover) {
+  #app[data-theme="heist"] .controls button:hover { background: url("../img/heist/button.webp") center / 100% 100%; filter: brightness(1.15); }
+  #app[data-theme="heist"] .quiet:not(:disabled):hover { color: #fff3d4; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #app[data-theme="heist"] .block.out { transition: transform 0.7s ease-in, opacity 0.7s ease-in 0.2s; }
+}
 
 /* Domino Regions. --cell is the size of one square. */
 .region-board, .tray { --cell: min(52px, calc((100vw - 48px) / 6)); }

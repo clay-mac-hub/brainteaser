@@ -155,6 +155,9 @@ function showPlay(game, n, mixed = false) {
   const firstOfKind = kind && !game.levels.some((other, i) => game.kindOf(other).name === kind.name && store.starsFor(game.id, i + 1));
   document.title = game.choose ? `${game.name}, ${level.tier}` : `${game.name}, level ${n}`;
   app.style.setProperty("--accent", game.color);
+  // A game with its own look (see "theme") restyles the whole play screen.
+  if (game.theme) app.dataset.theme = game.theme;
+  else delete app.dataset.theme;
   let usedHint = false;
 
   const status = h("p", { class: "status", role: "status" });
@@ -239,6 +242,7 @@ function showPlay(game, n, mixed = false) {
 // The part of the address after # decides which screen shows.
 function route() {
   const [, gameId, number] = location.hash.split("/");
+  delete app.dataset.theme;
   const game = games.find((g) => g.id === gameId);
   if (game) app.style.setProperty("--accent", game.color);
   if (gameId === "mixed") showMixed();

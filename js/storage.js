@@ -25,6 +25,7 @@ export function prepare(games) {
     if (!data[id]) {
       for (const [old, start] of adopt) {
         for (const [n, got] of Object.entries(data[old]?.stars ?? {})) record(id).stars[Number(n) + start] = got;
+        for (const n of data[old]?.skipped ?? []) record(id).skipped.push(n + start);
       }
     }
     if (version > 1) record(id).version = version;

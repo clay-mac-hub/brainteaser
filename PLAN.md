@@ -11,7 +11,7 @@ It may be packaged for the iPhone App Store later.
    Levels are chosen to punish obvious pours, and add color-only, locked and pour-out-only tubes
 5. Logic Grid (reasoning from clues): built. Every puzzle has one answer and never needs guessing
 6. Memory Patterns (memory): built. The pattern is random every time. Twists: reversed, mirrored, turned, decoys
-7. Sliding Blocks (planning ahead): built. Levels are chosen for detours, not length, and some have fixed walls
+7. Treasure Heist (was Sliding Blocks; planning ahead): built. Levels are chosen for detours, not length, and some have fixed walls
 8. Domino Regions (math): built. Every level has one solution. Harder levels need more looking ahead, not more dominoes.
    Tabs are rules for a whole region. Some levels also have totals for two neighboring squares
 9. Truth and Lies (logic): built. Names and seats change every time. Hard levels add a joker who can say anything
@@ -52,6 +52,7 @@ Once a game is finished, it offers skipped levels first, then levels without 3 s
 - [x] Safe Cracker
 - [x] Number Sequences and Rule Machine combined into Crack the Pattern: pick Easy, Medium or Hard
 - [x] Crack the Pattern: added Scrambled Keypad and Find the Mistake
+- [x] Sliding Blocks became Treasure Heist, with a temple look cut from the player's sample picture (tools/make_treasure_heist_art.html makes img/heist)
 - [ ] Group the home screen
 - [x] Mixed Bag (replaces the daily puzzle and streaks)
 - [ ] Polish: home screen icon, sound, animation

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Make Treasure Heist pictures</title>
+<style>body{background:#222;color:#ddd;font:14px system-ui;margin:10px} canvas{max-width:100%;display:block;margin:6px 0;background:#555}</style></head>
+<body>
+<p id="log">Working…</p>
+<script type="module">
+// Cuts the Treasure Heist pictures out of the sample picture the look was chosen from, and saves them
+// into img/heist. Open it through tools' local server (it saves with PUT), not as a file.
+// All numbers are pixel positions in the 1086 x 1448 sample.
+const img = new Image();
+img.src = "art/treasure-heist-sample.webp";
+await img.decode();
+const W = 1086, H = 1448;
+const log = (t) => (document.getElementById("log").textContent = t);
+const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+
+const src = canvas(W, H);
+const sx = src.getContext("2d");
+sx.drawImage(img, 0, 0);
+
+// A random number that is the same every run, so the pictures don't change each time.
+let seed = 7;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+// Paint over text: blend the pixels around the box across it from all four sides,
+// then add real stone grain taken from a plain patch of wall (donor), so it doesn't look smeared.
+function erase(ctx, x0, y0, x1, y1, donor) {
+  const w = x1 - x0, h = y1 - y0;
+  const d = ctx.getImageData(x0 - 3, y0 - 3, w + 6, h + 6), p = d.data, dw = w + 6;
+  const px = (x, y, c) => p[((y + 3) * dw + (x + 3)) * 4 + c];
+  // average 3 pixels outward so single specks don't streak
+  const side = (x, y, dx, dy, c) => (px(x, y, c) + px(x + dx, y + dy, c) + px(x + 2 * dx, y + 2 * dy, c)) / 3;
+  // donor = [x, y, w, h], a small plain patch, repeated mirror-wise across the box
+  const [gx, gy, gw, gh] = donor;
+  const grain = ctx.getImageData(gx, gy, gw, gh).data;
+  let mean = [0, 0, 0];
+  for (let i = 0; i < grain.length; i += 4) for (let c = 0; c < 3; c++) mean[c] += grain[i + c];
+  mean = mean.map((v) => v / (gw * gh));
+  const fold = (v, n) => { const m = v % (2 * n); return m < n ? m : 2 * n - 1 - m; };
+  const noise = Float32Array.from({ length: w * h }, () => rand() - 0.5);
+  const out = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const s1 = x / (w - 1), t = y / (h - 1), i = (y * w + x) * 4;
+    for (let c = 0; c < 3; c++) {
+      const T = side(x, -1, 0, -1, c), B = side(x, h, 0, 1, c), L = side(-1, y, -1, 0, c), R = side(w, y, 1, 0, c);
+      const c00 = side(-1, -1, -1, -1, c), c10 = side(w, -1, 1, -1, c), c01 = side(-1, h, -1, 1, c), c11 = side(w, h, 1, 1, c);
+      let v = (1 - t) * T + t * B + (1 - s1) * L + s1 * R
+        - ((1 - s1) * (1 - t) * c00 + s1 * (1 - t) * c10 + (1 - s1) * t * c01 + s1 * t * c11);
+      v += noise[y * w + x] * 9 + (grain[(fold(y, gh) * gw + fold(x, gw)) * 4 + c] - mean[c]) * 0.25;
+      out.data[i + c] = v;
+    }
+    out.data[i + 3] = 255;
+  }
+  // Blend the new patch in with soft edges and a slight blur, so no box outline shows.
+  const patch = canvas(w, h); patch.getContext("2d").putImageData(out, 0, 0);
+  const soft = canvas(w, h), sx2 = soft.getContext("2d");
+  sx2.filter = "blur(1.5px)"; sx2.drawImage(patch, 0, 0); sx2.filter = "none";
+  sx2.globalCompositeOperation = "destination-in";
+  const f = 8;
+  for (const [gx0, gy0, gx1, gy1] of [[0, 0, f, 0], [w, 0, w - f, 0], [0, 0, 0, f], [0, h, 0, h - f]]) {
+    const gr = sx2.createLinearGradient(gx0, gy0, gx1, gy1);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "#000");
+    sx2.fillStyle = gr; sx2.fillRect(0, 0, w, h);
+  }
+  ctx.drawImage(soft, x0, y0);
+}
+
+// ---------- The background ----------
+const bg = canvas(W, H);
+const g = bg.getContext("2d");
+g.drawImage(src, 0, 0);
+
+// Header and footer words, which the game writes itself.
+const WALL = [324, 102, 70, 56], BUTTON = (x) => [x, 1266, 50, 44], GROUND = [262, 1362, 90, 46];
+erase(g, 112, 34, 266, 88, WALL);    // ‹ Levels
+erase(g, 878, 34, 974, 88, WALL);    // Easy
+erase(g, 418, 88, 672, 172, WALL);   // Level 9
+erase(g, 346, 178, 742, 238, WALL);  // 0 moves, 3 stars in 11
+erase(g, 362, 1356, 726, 1414, GROUND); // Skip this level
+erase(g, 168, 1260, 294, 1316, BUTTON(114)); // Undo
+erase(g, 472, 1260, 620, 1316, BUTTON(420)); // Restart
+erase(g, 810, 1260, 908, 1316, BUTTON(744)); // Hint
+
+// The board floor: 6 x 6 squares of 112.8 px, under a carved ledge with the sun on it.
+const F = { x: 216, y: 284, w: 681, h: 838 };
+const band = F.h - F.w; // the strip above the 6 x 6 board
+// Clean floor: many soft-edged pieces of the sample's empty floor, turned and flipped at random,
+// layered so no grid or mirror shows.
+const patches = [{ x: 440, y: 632, w: 224, h: 230 }, { x: 552, y: 872, w: 340, h: 126 }, { x: 224, y: 630, w: 96, h: 234 }];
+g.save();
+g.beginPath(); g.rect(F.x, F.y, F.w, F.h); g.clip();
+g.fillStyle = "#3a2716"; g.fillRect(F.x, F.y, F.w, F.h);
+const blob = (P) => {
+  const c = canvas(P.w, P.h), x = c.getContext("2d");
+  x.drawImage(src, P.x, P.y, P.w, P.h, 0, 0, P.w, P.h);
+  x.globalCompositeOperation = "destination-in";
+  const r = Math.min(P.w, P.h) / 2;
+  const m = x.createRadialGradient(P.w / 2, P.h / 2, r * 0.45, P.w / 2, P.h / 2, r);
+  m.addColorStop(0, "#000"); m.addColorStop(1, "rgba(0,0,0,0)");
+  x.translate(P.w / 2, P.h / 2); x.scale(P.w / (2 * r), P.h / (2 * r)); x.translate(-P.w / 2, -P.h / 2);
+  x.fillStyle = m; x.fillRect(-P.w, -P.h, P.w * 3, P.h * 3);
+  return c;
+};
+const blobs = patches.map(blob);
+for (let k = 0; k < 140; k++) {
+  const which = rand() < 0.7 ? 0 : rand() < 0.7 ? 1 : 2;
+  const b = blobs[which];
+  g.save();
+  g.translate(F.x + rand() * F.w, F.y + rand() * F.h);
+  g.rotate(Math.floor(rand() * 4) * Math.PI / 2);
+  g.scale(rand() < 0.5 ? -1 : 1, 1);
+  const k2 = 0.85 + rand() * 0.3; g.scale(k2, k2);
+  g.drawImage(b, -b.width / 2, -b.height / 2);
+  g.restore();
+}
+// Darken toward the walls, like the sample's floor.
+const vg = g.createRadialGradient(F.x + F.w / 2, F.y + F.h / 2 + 60, F.w * 0.25, F.x + F.w / 2, F.y + F.h / 2, F.w * 0.75);
+vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,0.45)");
+g.fillStyle = vg; g.fillRect(F.x, F.y, F.w, F.h);
+const top = g.createLinearGradient(0, F.y, 0, F.y + 40);
+top.addColorStop(0, "rgba(0,0,0,0.6)"); top.addColorStop(1, "rgba(0,0,0,0)");
+g.fillStyle = top; g.fillRect(F.x, F.y, F.w, 40);
+
+// The sun carving, centred in the strip above the board.
+const sun = { x: 228, y: 300, w: 182, h: 186 };
+const sunSize = band - 26;
+const sunCut = canvas(sun.w, sun.h);
+const sc = sunCut.getContext("2d");
+sc.drawImage(src, sun.x, sun.y, sun.w, sun.h, 0, 0, sun.w, sun.h);
+sc.globalCompositeOperation = "destination-in";
+const sm = sc.createRadialGradient(sun.w / 2, sun.h / 2, sun.w * 0.38, sun.w / 2, sun.h / 2, sun.w * 0.5);
+sm.addColorStop(0, "#000"); sm.addColorStop(1, "rgba(0,0,0,0)");
+sc.fillStyle = sm; sc.fillRect(0, 0, sun.w, sun.h);
+g.drawImage(sunCut, F.x + F.w / 2 - sunSize / 2, F.y + 8, sunSize, sunSize * sun.h / sun.w);
+
+// A carved ledge below the strip: the frame's own bottom moulding, so the strip reads as wall, not floor.
+const ledge = { x: 300, y: 260, w: 560, h: 24 };
+g.save();
+g.shadowColor = "rgba(0,0,0,0.8)"; g.shadowBlur = 10; g.shadowOffsetY = 5;
+g.drawImage(src, ledge.x, ledge.y, ledge.w, ledge.h, F.x, F.y + band - ledge.h, F.w, ledge.h);
+g.restore();
+g.restore();
+
+// The way out: a dark, lit tunnel mouth through the left side of the frame, level with the cart's row.
+const cell = F.w / 6;
+const exitY = F.y + band + cell * 2;
+g.save();
+const ex = 186, ew = F.x - ex + 4;
+const hole = g.createLinearGradient(ex, 0, F.x + 4, 0);
+hole.addColorStop(0, "#22364d"); hole.addColorStop(0.45, "#0e141b"); hole.addColorStop(1, "#090604");
+g.fillStyle = hole;
+g.fillRect(ex, exitY + 4, ew, cell - 8);
+const shade = g.createLinearGradient(0, exitY + 4, 0, exitY + cell - 4);
+shade.addColorStop(0, "rgba(0,0,0,0.85)"); shade.addColorStop(0.25, "rgba(0,0,0,0)"); shade.addColorStop(0.8, "rgba(0,0,0,0)"); shade.addColorStop(1, "rgba(0,0,0,0.7)");
+g.fillStyle = shade; g.fillRect(ex, exitY + 4, ew, cell - 8);
+// rails running out through the doorway
+g.strokeStyle = "rgba(170,150,125,0.75)"; g.lineWidth = 3;
+for (const y of [exitY + cell * 0.38, exitY + cell * 0.62]) { g.beginPath(); g.moveTo(ex - 2, y); g.lineTo(F.x + 2, y); g.stroke(); }
+g.restore();
+
+// ---------- The stones, the carving and the cart ----------
+// Cut a stone and stretch only its middle, so its rounded ends and carving keep their shape.
+function stone(name, r, across, cells, capA, capB) {
+  const len = Math.round(cell * cells) - 8, thick = Math.round(cell) - 8;
+  const c = across ? canvas(len, thick) : canvas(thick, len);
+  const x = c.getContext("2d");
+  x.beginPath(); x.roundRect(0, 0, c.width, c.height, 16); x.clip();
+  if (across) {
+    const mid = r.w - capA - capB, out = len - capA - capB;
+    x.drawImage(src, r.x, r.y, capA, r.h, 0, 0, capA, thick);
+    x.drawImage(src, r.x + capA, r.y, mid, r.h, capA, 0, out, thick);
+    x.drawImage(src, r.x + r.w - capB, r.y, capB, r.h, len - capB, 0, capB, thick);
+  } else {
+    const mid = r.h - capA - capB, out = len - capA - capB;
+    x.drawImage(src, r.x, r.y, r.w, capA, 0, 0, thick, capA);
+    x.drawImage(src, r.x, r.y + capA, r.w, mid, 0, capA, thick, out);
+    x.drawImage(src, r.x, r.y + r.h - capB, r.w, capB, 0, len - capB, thick, capB);
+  }
+  return [name, c];
+}
+const crop = (r, round = 0) => {
+  const c = canvas(r.w, r.h), x = c.getContext("2d");
+  if (round) { x.beginPath(); x.roundRect(0, 0, r.w, r.h, round); x.clip(); }
+  x.drawImage(bg, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  return c;
+};
+
+// The background stops just above the buttons, which the game draws itself.
+const pics = [
+  ["background", crop({ x: 0, y: 0, w: W, h: 1232 })],
+  ["button", crop({ x: 100, y: 1242, w: 260, h: 91 }, 30)],
+  // A carved temple block from the right-hand column, for squares that never move.
+  ["wall", crop({ x: 942, y: 878, w: 104, h: 104 }, 12)],
+  // Rocks for the bottom corners on tall screens.
+  ["rocks-left", crop({ x: 0, y: 1336, w: 96, h: 112 })],
+  ["rocks-right", crop({ x: 990, y: 1336, w: 96, h: 112 })],
+  stone("stone-a2", { x: 675, y: 292, w: 213, h: 105 }, true, 2, 50, 50),
+  stone("stone-a2-mark", { x: 672, y: 752, w: 216, h: 105 }, true, 2, 40, 100),
+  stone("stone-a3", { x: 225, y: 873, w: 322, h: 112 }, true, 3, 60, 60),
+  stone("stone-a3-mark", { x: 225, y: 1006, w: 434, h: 112 }, true, 3, 70, 170),
+  stone("stone-d2", { x: 672, y: 517, w: 100, h: 219 }, false, 2, 50, 50),
+  stone("stone-d2-mark", { x: 324, y: 636, w: 105, h: 221 }, false, 2, 40, 140),
+  stone("stone-d3", { x: 672, y: 517, w: 100, h: 219 }, false, 3, 60, 60),
+  stone("stone-d3-mark", { x: 554, y: 292, w: 102, h: 330 }, false, 3, 120, 120),
+];
+
+// The cart: cut out with soft edges so the floor around it fades into the board's floor.
+{
+  const r = { x: 220, y: 516, w: 220, h: 112 };
+  const c = canvas(r.w, r.h), x = c.getContext("2d");
+  x.drawImage(src, r.x, r.y, r.w, r.h, 0, 0, r.w, r.h);
+  x.globalCompositeOperation = "destination-in";
+  const m = x.createRadialGradient(r.w / 2, r.h / 2 + 4, r.h * 0.42, r.w / 2, r.h / 2 + 4, r.w * 0.52);
+  m.addColorStop(0, "#000"); m.addColorStop(1, "rgba(0,0,0,0)");
+  x.save(); x.scale(1, 0.62); x.translate(0, r.h * 0.31);
+  x.fillStyle = m; x.fillRect(0, -r.h, r.w, r.h * 3);
+  x.restore();
+  pics.push(["cart", c]);
+}
+
+// Dark rock that repeats seamlessly, for the screen below the picture on tall phones.
+{
+  const T = 360, c = canvas(T, T), x = c.getContext("2d");
+  x.fillStyle = "#2e1f12"; x.fillRect(0, 0, T, T);
+  for (let k = 0; k < 70; k++) {
+    const b = blobs[rand() < 0.75 ? 0 : 2];
+    const px = rand() * T, py = rand() * T, turn = Math.floor(rand() * 4) * Math.PI / 2, flip = rand() < 0.5 ? -1 : 1;
+    for (const ox of [-T, 0, T]) for (const oy of [-T, 0, T]) {
+      x.save(); x.translate(px + ox, py + oy); x.rotate(turn); x.scale(flip, 1);
+      x.drawImage(b, -b.width / 2, -b.height / 2); x.restore();
+    }
+  }
+  x.fillStyle = "rgba(10,6,3,0.45)"; x.fillRect(0, 0, T, T);
+  pics.push(["rock", c]);
+}
+
+for (const [name, c] of pics) {
+  const note = document.createElement("p"); note.textContent = `${name} ${c.width}x${c.height}`;
+  document.body.append(note, c);
+  const blob = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.86));
+  const res = await fetch(`../img/heist/${name}.webp`, { method: "PUT", body: blob });
+  if (!res.ok) throw new Error(`${name}: ${res.status}`);
+}
+log(`Saved ${pics.length} pictures.`);
+window.done = pics.length;
+</script>
+</body>
+</html>
