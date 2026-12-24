@@ -1,6 +1,6 @@
 // The secret code is random every time, so a level only describes its difficulty.
-// length: colors in the code. colors: how many to choose from (up to 8).
-// repeats: whether a color can appear twice. guesses: tries allowed. three: guesses for 3 stars.
+// length: symbols in the code. colors: how many symbols to choose from (up to 8).
+// repeats: whether a symbol can appear twice. guesses: tries allowed. three: guesses for 3 stars.
 // Add new levels at the end.
 export default [
   { tier: "Easy", length: 3, colors: 4, repeats: false, guesses: 7, three: 4 },

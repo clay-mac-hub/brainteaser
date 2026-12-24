@@ -1,10 +1,12 @@
 import levels from "./code-breaker-levels.js";
-import { TOKENS, paint } from "./tokens.js";
 
-// placed: right color in the right spot. misplaced: right color in a different spot.
+// The symbols on the safe's metal tiles. Each has its own picture in img/safe.
+export const SYMBOLS = ["key", "dial", "padlock", "wheel", "gear", "keyhole", "hourglass", "compass"];
+
+// placed: right symbol in the right spot. misplaced: right symbol in a different spot.
 export function score(guess, code) {
   let placed = 0, shared = 0;
-  const left = new Array(TOKENS.length).fill(0);
+  const left = new Array(SYMBOLS.length).fill(0);
   for (let i = 0; i < code.length; i++) {
     if (guess[i] === code[i]) placed++;
     left[code[i]]++;
@@ -29,17 +31,26 @@ function make(tag, className, parent, text) {
   return el;
 }
 
+// Shows a symbol on an element (a tile, or the middle of a dial), or nothing.
+function show(el, id) {
+  el.classList.remove(...SYMBOLS.map((name) => `sym-${name}`));
+  if (id != null) el.classList.add(`sym-${SYMBOLS[id]}`);
+}
+
 function start(el, level, { onStatus, onWin, onLose, below }) {
   const code = makeCode(level);
   const tried = new Set();
   let slots = new Array(level.length).fill(null);
-  let locked = -1; // the spot revealed by a hint
+  let locked = -1; // the dial revealed by a hint
   let done = false;
 
-  const row = make("div", "guess", el);
-  const slotButtons = slots.map((_, i) => {
-    const b = make("button", "", row);
+  // The combination dials. Tapping a filled one empties it.
+  const dials = make("div", "dials", el);
+  dials.style.setProperty("--n", level.length);
+  const dialButtons = slots.map((_, i) => {
+    const b = make("button", "dial", dials);
     b.type = "button";
+    make("i", "", b);
     b.addEventListener("click", () => {
       if (done || i === locked) return;
       slots[i] = null;
@@ -47,15 +58,17 @@ function start(el, level, { onStatus, onWin, onLose, below }) {
     });
     return b;
   });
-  const clue = make("p", "clue", el, level.repeats ? "Colors can repeat." : "No color repeats.");
+  const clue = make("p", "clue", el, level.repeats ? "Symbols can repeat." : "No symbol repeats.");
   clue.setAttribute("aria-live", "polite");
 
-  const palette = make("div", "palette", el);
-  const colorButtons = TOKENS.slice(0, level.colors).map((token, id) => {
-    const b = make("button", "", palette);
+  // The symbol tiles. Tapping one puts its symbol in the first empty dial.
+  // Rows of 3, or of 2 for 4 symbols, or of 4 (smaller tiles) for 7 or 8.
+  const palette = make("div", level.colors === 4 ? "palette two" : level.colors > 6 ? "palette four" : "palette", el);
+  const tiles = SYMBOLS.slice(0, level.colors).map((name, id) => {
+    const b = make("button", "sym", palette);
     b.type = "button";
-    b.setAttribute("aria-label", token.name);
-    paint(b, id);
+    b.setAttribute("aria-label", name);
+    show(b, id);
     b.addEventListener("click", () => {
       const at = slots.indexOf(null);
       if (done || at < 0) return;
@@ -66,30 +79,37 @@ function start(el, level, { onStatus, onWin, onLose, below }) {
   });
 
   const keys = make("div", "guess-keys", el);
-  const clear = make("button", "", keys, "Clear");
+  const clear = make("button", "clear", keys, "Clear");
   const submit = make("button", "check", keys, "Check");
   clear.type = submit.type = "button";
   clear.addEventListener("click", () => { emptySlots(); draw(); });
   submit.addEventListener("click", check);
 
-  const table = make("table", "history", null);
-  const head = make("tr", "", make("thead", "", table));
-  for (const title of ["Your guesses", "Right spot", "Wrong spot"]) make("th", "", head, title).scope = "col";
-  const body = make("tbody", "", table);
+  // Past guesses, newest first, each on its own plate.
+  const log = make("div", "guess-log", null);
+  log.setAttribute("role", "table");
+  log.setAttribute("aria-label", "Your guesses");
+  log.style.setProperty("--n", level.length);
+  const head = make("div", "guess-head", log);
+  head.setAttribute("role", "row");
+  for (const title of ["Your guesses", "Right spot", "Wrong spot"]) make("span", "", head, title).setAttribute("role", "columnheader");
 
   function emptySlots() {
     slots = slots.map((_, i) => (i === locked ? code[i] : null));
   }
 
   function draw() {
-    slotButtons.forEach((b, i) => {
-      paint(b, slots[i]);
+    dialButtons.forEach((b, i) => {
+      show(b.firstChild, slots[i]);
+      b.classList.toggle("filled", slots[i] !== null);
       b.classList.toggle("locked", i === locked);
-      b.setAttribute("aria-label", `Spot ${i + 1}: ${slots[i] === null ? "empty" : TOKENS[slots[i]].name}`);
+      b.setAttribute("aria-label", `Dial ${i + 1}: ${slots[i] === null ? "empty" : SYMBOLS[slots[i]]}`);
     });
     const full = !slots.includes(null);
-    colorButtons.forEach((b, id) => {
-      b.disabled = full || (!level.repeats && slots.includes(id));
+    tiles.forEach((b, id) => {
+      const used = !level.repeats && slots.includes(id);
+      b.classList.toggle("used", used);
+      b.disabled = full || used;
     });
     submit.disabled = !full;
   }
@@ -99,17 +119,17 @@ function start(el, level, { onStatus, onWin, onLose, below }) {
     onStatus(`${left} ${left === 1 ? "guess" : "guesses"} left, 3 stars in ${level.three}`);
   }
 
-  function addToHistory(guess, { placed, misplaced }) {
-    if (!table.isConnected) below.append(table);
-    const tr = document.createElement("tr");
-    const cell = make("td", "", tr);
-    const tokens = make("div", "guess", cell);
-    tokens.setAttribute("role", "img");
-    tokens.setAttribute("aria-label", guess.map((id) => TOKENS[id].name).join(", "));
-    for (const id of guess) paint(make("span", "", tokens), id);
-    make("td", "", tr, placed);
-    make("td", "", tr, misplaced);
-    body.prepend(tr); // newest first
+  function addToLog(guess, { placed, misplaced }) {
+    if (!log.isConnected) below.append(log);
+    const row = document.createElement("div");
+    row.className = "guess-row";
+    row.setAttribute("role", "row");
+    const cell = make("span", "guess-syms", row);
+    cell.setAttribute("role", "cell");
+    cell.setAttribute("aria-label", guess.map((id) => SYMBOLS[id]).join(", "));
+    for (const id of guess) show(make("i", "", cell), id);
+    for (const n of [placed, misplaced]) make("b", "", row, n).setAttribute("role", "cell");
+    head.after(row); // newest first
   }
 
   function check() {
@@ -121,10 +141,10 @@ function start(el, level, { onStatus, onWin, onLose, below }) {
     }
     tried.add(key);
     const result = score(slots, code);
-    addToHistory(slots, result);
+    addToLog(slots, result);
 
     if (result.placed === code.length) {
-      finish("");
+      finish("Cracked!");
       const used = tried.size;
       onWin({
         stars: used <= level.three ? 3 : used <= level.three + 1 ? 2 : 1,
@@ -133,8 +153,8 @@ function start(el, level, { onStatus, onWin, onLose, below }) {
       });
     } else if (tried.size >= level.guesses) {
       slots = [...code];
-      finish("This was the code. You'll get a new one next time.");
-      onLose("Out of guesses");
+      finish("This was the code.");
+      onLose("Out of guesses. Next time is a new code.");
     } else {
       emptySlots();
       draw();
@@ -152,7 +172,7 @@ function start(el, level, { onStatus, onWin, onLose, below }) {
   draw();
   progress();
   return {
-    // Reveals one spot, choosing one the player hasn't filled in correctly.
+    // Reveals one dial, choosing one the player hasn't filled in correctly. It stays filled in.
     hint() {
       if (done || locked >= 0) return false;
       const unsure = code.map((_, i) => i).filter((i) => slots[i] !== code[i]);
@@ -160,7 +180,7 @@ function start(el, level, { onStatus, onWin, onLose, below }) {
       locked = unsure[Math.floor(Math.random() * unsure.length)];
       if (!level.repeats) slots = slots.map((id) => (id === code[locked] ? null : id));
       slots[locked] = code[locked];
-      clue.textContent = `Spot ${locked + 1} is the ${TOKENS[code[locked]].name}. It stays filled in for you.`;
+      clue.textContent = `Dial ${locked + 1}: the ${SYMBOLS[code[locked]]}.`;
       draw();
       return true;
     },
@@ -170,9 +190,10 @@ function start(el, level, { onStatus, onWin, onLose, below }) {
 export default {
   id: "code-breaker",
   name: "Code Breaker",
-  tagline: "Crack the hidden color code",
-  howTo: "Guess the hidden code. After each guess you learn how many colors are in the right spot, and how many belong in a different spot.",
+  tagline: "Crack the hidden symbol code",
+  howTo: "Tap the tiles to set the dials, then Check. After each guess you learn how many symbols are in the right spot, and how many belong in a different spot.",
   color: "#ff9d8a",
+  theme: "safe",
   levels,
   start,
 };

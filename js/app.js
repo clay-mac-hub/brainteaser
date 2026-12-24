@@ -40,7 +40,9 @@ function showHome() {
         return h("li", {},
           h("a", { class: game.theme ? `game card-${game.theme}` : "game", href: `#/${game.id}`, style: `--accent: ${game.color}` },
             // A game with its own look gets a picture on its card too (see the css for card-<theme>).
-            ...(game.theme ? [h("span", { class: "card-art", "aria-hidden": "true" }, h("span", { class: "card-glow" }), h("span", { class: "card-cart" }))] : []),
+            // A themed card has a picture on its left; Treasure Heist's is built from a few layers.
+            ...(game.theme ? [h("span", { class: "card-art", "aria-hidden": "true" },
+              ...(game.theme === "heist" ? [h("span", { class: "card-glow" }), h("span", { class: "card-cart" })] : []))] : []),
             h("span", { class: "game-name" }, game.name),
             h("span", { class: "game-tag" }, game.tagline),
             h("span", { class: "game-count" }, game.choose ? `${solved} solved` : `${solved} of ${game.levels.length}`)));
@@ -161,6 +163,7 @@ function showPlay(game, n, mixed = false) {
   if (game.theme) app.dataset.theme = game.theme;
   else delete app.dataset.theme;
   let usedHint = false;
+  const title = mixed ? game.name : kind ? kind.name : `Level ${n}`;
 
   const status = h("p", { class: "status", role: "status" });
   const board = h("div", { class: "board" });
@@ -174,7 +177,7 @@ function showPlay(game, n, mixed = false) {
         ? h("a", { class: "back", href: "#/" }, "‹ All games")
         : h("a", { class: "back", href: `#/${game.id}` }, game.choose ? "‹ Difficulty" : "‹ Levels"),
       h("span", { class: "bar-note" }, mixed && !game.choose ? `Level ${n}, ${level.tier}` : level.tier)),
-    h("h1", { class: "play-title" }, mixed ? game.name : kind ? kind.name : `Level ${n}`),
+    h("h1", { class: "play-title" + (title.length > 9 ? " long" : "") }, title),
     ...(kind && mixed ? [h("p", { class: "play-kind" }, kind.name)] : []),
     ...(kind ? (firstOfKind ? [h("p", { class: "how" }, kind.howTo)] : []) : n === 1 ? [h("p", { class: "how" }, game.howTo)] : []),
     status, board, controls, footer, below);

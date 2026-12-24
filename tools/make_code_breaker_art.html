@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Make Code Breaker pictures</title>
+<style>body{background:#222;color:#ddd;font:14px system-ui;margin:10px} canvas{max-width:100%;display:block;margin:6px 0;background:#555}</style></head>
+<body>
+<p id="log">Working…</p>
+<script type="module">
+// Cuts the Code Breaker safe pictures out of the sample picture the look was chosen from, and saves them
+// into img/safe. Open it through the local server (it saves with PUT), not as a file.
+// All numbers are pixel positions in the 672 x 1460 sample.
+const img = new Image();
+img.src = "art/code-breaker-sample.webp";
+await img.decode();
+const W = 672, H = 1460;
+const log = (t) => (document.getElementById("log").textContent = t);
+const canvas = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; };
+const src = canvas(W, H);
+const sx = src.getContext("2d");
+sx.drawImage(img, 0, 0);
+let seed = 11;
+const rand = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+// Paint over text: blend the pixels around the box across it from all four sides,
+// then add real stone grain taken from a plain patch of wall (donor), so it doesn't look smeared.
+function erase(ctx, x0, y0, x1, y1, donor) {
+  const w = x1 - x0, h = y1 - y0;
+  const d = ctx.getImageData(x0 - 3, y0 - 3, w + 6, h + 6), p = d.data, dw = w + 6;
+  const px = (x, y, c) => p[((y + 3) * dw + (x + 3)) * 4 + c];
+  // average 3 pixels outward so single specks don't streak
+  const side = (x, y, dx, dy, c) => (px(x, y, c) + px(x + dx, y + dy, c) + px(x + 2 * dx, y + 2 * dy, c)) / 3;
+  // donor = [x, y, w, h], a small plain patch, repeated mirror-wise across the box
+  const [gx, gy, gw, gh] = donor;
+  const grain = ctx.getImageData(gx, gy, gw, gh).data;
+  let mean = [0, 0, 0];
+  for (let i = 0; i < grain.length; i += 4) for (let c = 0; c < 3; c++) mean[c] += grain[i + c];
+  mean = mean.map((v) => v / (gw * gh));
+  const fold = (v, n) => { const m = v % (2 * n); return m < n ? m : 2 * n - 1 - m; };
+  const noise = Float32Array.from({ length: w * h }, () => rand() - 0.5);
+  const out = ctx.createImageData(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const s1 = x / (w - 1), t = y / (h - 1), i = (y * w + x) * 4;
+    for (let c = 0; c < 3; c++) {
+      const T = side(x, -1, 0, -1, c), B = side(x, h, 0, 1, c), L = side(-1, y, -1, 0, c), R = side(w, y, 1, 0, c);
+      const c00 = side(-1, -1, -1, -1, c), c10 = side(w, -1, 1, -1, c), c01 = side(-1, h, -1, 1, c), c11 = side(w, h, 1, 1, c);
+      let v = (1 - t) * T + t * B + (1 - s1) * L + s1 * R
+        - ((1 - s1) * (1 - t) * c00 + s1 * (1 - t) * c10 + (1 - s1) * t * c01 + s1 * t * c11);
+      v += noise[y * w + x] * 9 + (grain[(fold(y, gh) * gw + fold(x, gw)) * 4 + c] - mean[c]) * 0.25;
+      out.data[i + c] = v;
+    }
+    out.data[i + 3] = 255;
+  }
+  // Blend the new patch in with soft edges and a slight blur, so no box outline shows.
+  const patch = canvas(w, h); patch.getContext("2d").putImageData(out, 0, 0);
+  const soft = canvas(w, h), sx2 = soft.getContext("2d");
+  sx2.filter = "blur(1.5px)"; sx2.drawImage(patch, 0, 0); sx2.filter = "none";
+  sx2.globalCompositeOperation = "destination-in";
+  const f = 8;
+  for (const [gx0, gy0, gx1, gy1] of [[0, 0, f, 0], [w, 0, w - f, 0], [0, 0, 0, f], [0, h, 0, h - f]]) {
+    const gr = sx2.createLinearGradient(gx0, gy0, gx1, gy1);
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(1, "#000");
+    sx2.fillStyle = gr; sx2.fillRect(0, 0, w, h);
+  }
+  ctx.drawImage(soft, x0, y0);
+}
+
+// Copy a box out of a canvas.
+function crop(from, x, y, w, h) {
+  const c = canvas(w, h);
+  c.getContext("2d").drawImage(from, x, y, w, h, 0, 0, w, h);
+  return c;
+}
+
+// Fade a picture's top and/or bottom edge to see-through, so it blends into what is under it.
+function fade(c, topPx, bottomPx) {
+  const x = c.getContext("2d");
+  x.globalCompositeOperation = "destination-out";
+  if (topPx) {
+    const g = x.createLinearGradient(0, 0, 0, topPx);
+    g.addColorStop(0, "#000"); g.addColorStop(1, "rgba(0,0,0,0)");
+    x.fillStyle = g; x.fillRect(0, 0, c.width, topPx);
+  }
+  if (bottomPx) {
+    const g = x.createLinearGradient(0, c.height - bottomPx, 0, c.height);
+    g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(1, "#000");
+    x.fillStyle = g; x.fillRect(0, c.height - bottomPx, c.width, bottomPx);
+  }
+  return c;
+}
+
+// Paint over a round picture (like the padlock in a tile): each spot takes the colour of the ring just
+// outside it, fading to that ring's average toward the middle, so it looks like an empty dished disc.
+function eraseDisc(ctx, cx, cy, R) {
+  const n = 180, ring = Array.from({ length: n }, () => [0, 0, 0]);
+  const d = ctx.getImageData(cx - R - 6, cy - R - 6, 2 * R + 12, 2 * R + 12), p = d.data, dw = 2 * R + 12;
+  for (let a = 0; a < n; a++) {
+    const t = (a / n) * 2 * Math.PI;
+    for (let k = 2; k <= 4; k++) {
+      const x = Math.round(R + 6 + Math.cos(t) * (R + k)), y = Math.round(R + 6 + Math.sin(t) * (R + k));
+      for (let c = 0; c < 3; c++) ring[a][c] += p[(y * dw + x) * 4 + c] / 3;
+    }
+  }
+  const mean = [0, 1, 2].map((c) => ring.reduce((s, v) => s + v[c], 0) / n);
+  for (let y = -R; y <= R; y++) for (let x = -R; x <= R; x++) {
+    const r = Math.hypot(x, y);
+    if (r > R) continue;
+    const a = Math.round(((Math.atan2(y, x) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI) * n) % n;
+    const t = (r / R) ** 2, i = ((y + R + 6) * dw + (x + R + 6)) * 4, nz = (rand() - 0.5) * 8;
+    for (let c = 0; c < 3; c++) p[i + c] = mean[c] * (1 - t) + ring[a][c] * t + nz - 6 * (1 - t);
+  }
+  ctx.putImageData(d, cx - R - 6, cy - R - 6);
+}
+
+// A clean copy of the sample with the painted words and dials taken off.
+const clean = canvas(W, H);
+const g = clean.getContext("2d");
+g.drawImage(src, 0, 0);
+const PLATE = [198, 286, 24, 24];
+erase(g, 218, 236, 456, 310, PLATE);            // Level 5 (between the brass bars)
+erase(g, 163, 310, 507, 354, PLATE);            // 8 guesses left, 3 stars in 5
+// The three dials: a new empty panel face, lit from above like the rest of the panel.
+{
+  const [x, y, w, h] = [99, 503, 476, 160];
+  g.save();
+  g.beginPath(); g.roundRect(x, y, w, h, 18); g.clip();
+  const face = g.createLinearGradient(0, y, 0, y + h);
+  face.addColorStop(0, "#5b5b57"); face.addColorStop(0.5, "#4e4e4a"); face.addColorStop(1, "#444441");
+  g.fillStyle = face; g.fillRect(x, y, w, h);
+  const d = g.getImageData(x, y, w, h);
+  let streak = 0;
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { // brushed-metal grain
+    if (i === 0) streak = (rand() - 0.5) * 6;
+    const k = (j * w + i) * 4, n = (rand() - 0.5) * 10 + streak + Math.sin(i * 0.05 + j * 0.01) * 2;
+    for (let c = 0; c < 3; c++) d.data[k + c] += n;
+  }
+  g.putImageData(d, x, y);
+  g.lineWidth = 6; g.strokeStyle = "rgba(0,0,0,0.45)"; g.filter = "blur(3px)";
+  g.beginPath(); g.roundRect(x - 2, y - 1, w + 4, h + 4, 18); g.stroke(); // inner shadow
+  g.filter = "none";
+  g.restore();
+}
+for (const [x, y] of [[96, 500], [574, 497], [96, 664], [574, 664]]) // put the panel's corner screws back
+  g.drawImage(src, x - 11, y - 11, 22, 22, x - 11, y - 11, 22, 22);
+erase(g, 218, 684, 454, 716, [456, 688, 8, 24]); // No symbol repeats.
+erase(g, 200, 1354, 472, 1390, [178, 1362, 20, 20]); // Skip this level
+erase(g, 170, 1141, 260, 1183, [130, 1150, 36, 22]); // Clear
+erase(g, 406, 1141, 511, 1183, [380, 1150, 26, 24]); // Check
+erase(g, 299, 1245, 374, 1287, [252, 1250, 40, 22]); // Hint
+
+const pics = [];
+
+// The door, in three parts: the top (title and combination panel), a strip that repeats down
+// the page as far as needed, and the bottom (the skip plate).
+pics.push(["top", fade(crop(clean, 0, 210, W, 572), 0, 26)]);
+pics.push(["bottom", fade(crop(clean, 0, 1318, W, 84), 24, 0)]);
+{
+  const P = 136, S = 797; // rivets down the sides repeat every 136 px
+  const strip = canvas(W, P), x = strip.getContext("2d");
+  // The plain middle: soft pieces of the door's empty metal, wrapping top to bottom so the strip tiles.
+  const spots = [[78, 1206, 148, 112], [446, 1206, 142, 112]];
+  // base colour: the average of the plain metal
+  const avg = [0, 0, 0]; let count = 0;
+  for (const [ax, ay, aw, ah] of spots) {
+    const dd = g.getImageData(ax, ay, aw, ah).data;
+    for (let i = 0; i < dd.length; i += 4) { for (let c = 0; c < 3; c++) avg[c] += dd[i + c]; count++; }
+  }
+  x.fillStyle = `rgb(${avg.map((v) => Math.round(v / count)).join()})`; x.fillRect(0, 0, W, P);
+  const piece = (sx0, sy0, s) => {
+    const c = crop(clean, sx0, sy0, s, s), cx = c.getContext("2d");
+    cx.globalCompositeOperation = "destination-in";
+    const m = cx.createRadialGradient(s / 2, s / 2, s * 0.15, s / 2, s / 2, s / 2);
+    m.addColorStop(0, "#000"); m.addColorStop(1, "rgba(0,0,0,0)");
+    cx.fillStyle = m; cx.fillRect(0, 0, s, s);
+    return c;
+  };
+  x.globalAlpha = 0.45;
+  for (let k = 0; k < 70; k++) {
+    const [ax, ay, aw, ah] = spots[k % 2], s = 104;
+    const b = piece(ax + Math.floor(rand() * (aw - s)), ay + Math.floor(rand() * Math.max(1, ah - s)), s);
+    const px = 60 + rand() * (W - 120), py = rand() * P, flip = rand() < 0.5 ? -1 : 1;
+    for (const dy of [-P, 0, P]) {
+      x.save(); x.translate(px, py + dy); x.scale(flip, rand() < 0.5 ? -1 : 1); x.drawImage(b, -s / 2, -s / 2); x.restore();
+    }
+  }
+  x.globalAlpha = 1;
+  { // fine grain, with faint up-and-down brush marks that line up top to bottom
+    const d = x.getImageData(0, 0, W, P), col = Float32Array.from({ length: W }, () => (rand() - 0.5) * 5);
+    for (let j = 0; j < P; j++) for (let i = 0; i < W; i++) {
+      const k = (j * W + i) * 4, n = (rand() - 0.5) * 9 + col[i];
+      for (let c = 0; c < 3; c++) d.data[k + c] += n;
+    }
+    x.putImageData(d, 0, 0);
+  }
+  // The two sides, cross-faded between two rivet periods so the top and bottom edges match.
+  const side = canvas(W, P), sxx = side.getContext("2d");
+  const a = crop(clean, 0, S, W, P).getContext("2d").getImageData(0, 0, W, P);
+  const b = crop(clean, 0, S + P, W, P).getContext("2d").getImageData(0, 0, W, P);
+  const out = sxx.createImageData(W, P);
+  for (let y = 0; y < P; y++) {
+    const w = y / P;
+    for (let i = y * W * 4; i < (y + 1) * W * 4; i++) out.data[i] = (i % 4 === 3) ? 255 : w * a.data[i] + (1 - w) * b.data[i];
+  }
+  sxx.putImageData(out, 0, 0);
+  // keep only the sides, fading into the middle
+  sxx.globalCompositeOperation = "destination-in";
+  const m = sxx.createLinearGradient(0, 0, W, 0);
+  m.addColorStop(0, "#000"); m.addColorStop(88 / W, "#000"); m.addColorStop(102 / W, "rgba(0,0,0,0)");
+  m.addColorStop(570 / W, "rgba(0,0,0,0)"); m.addColorStop(584 / W, "#000"); m.addColorStop(1, "#000");
+  sxx.fillStyle = m; sxx.fillRect(0, 0, W, P);
+  x.drawImage(side, 0, 0);
+  pics.push(["mid", strip]);
+}
+
+// The six symbol tiles, with rounded corners.
+const TILE = { w: 142, h: 143, xs: [106, 266, 425], ys: [784, 945] };
+const tile = (from, x, y) => {
+  const c = canvas(TILE.w, TILE.h), cx = c.getContext("2d");
+  cx.beginPath(); cx.roundRect(0, 0, TILE.w, TILE.h, 13); cx.clip();
+  cx.drawImage(from, x, y, TILE.w, TILE.h, 0, 0, TILE.w, TILE.h);
+  return c;
+};
+["key", "dial", "padlock", "wheel", "gear", "keyhole"].forEach((name, i) =>
+  pics.push([`tile-${name}`, tile(src, TILE.xs[i % 3], TILE.ys[Math.floor(i / 3)])]));
+
+// Two more symbols the sample doesn't have (levels use up to 8): a new metal plate made by
+// re-tinting a tile, its picture taken off, and a new symbol pressed into the metal.
+function emboss(cx, path, light, dark) {
+  cx.save();
+  cx.fillStyle = "rgba(0,0,0,0.65)"; cx.translate(1.5, 2.5); cx.fill(path); cx.translate(-1.5, -2.5);
+  cx.fillStyle = "rgba(255,255,255,0.28)"; cx.translate(-1, -1); cx.fill(path); cx.translate(1, 1);
+  const gr = cx.createLinearGradient(0, -36, 0, 36);
+  gr.addColorStop(0, light); gr.addColorStop(0.55, dark); gr.addColorStop(1, light);
+  cx.fillStyle = gr; cx.fill(path);
+  cx.lineWidth = 1.2; cx.strokeStyle = "rgba(0,0,0,0.55)"; cx.stroke(path);
+  cx.restore();
+}
+function newTile(fromIndex, filter, R, path, light, dark) {
+  const c = canvas(TILE.w, TILE.h), cx = c.getContext("2d");
+  cx.filter = filter;
+  cx.drawImage(tile(src, TILE.xs[fromIndex % 3], TILE.ys[Math.floor(fromIndex / 3)]), 0, 0);
+  cx.filter = "none";
+  eraseDisc(cx, 71, 71, R);
+  cx.translate(71, 72);
+  emboss(cx, path, light, dark);
+  return c;
+}
+const hourglass = new Path2D("M-24 -36H24V-29H18C18 -12 6 -6 4 0 6 6 18 12 18 29H24V36H-24V29H-18C-18 12 -6 6 -4 0 -6 -6 -18 -12 -18 -29H-24ZM-11 -22C-11 -14 -4 -9 0 -5 4 -9 11 -14 11 -22ZM0 8C-5 13 -11 18 -11 29H11C11 18 5 13 0 8Z");
+const star = new Path2D();
+for (let k = 0; k < 16; k++) {
+  const r = k % 4 === 0 ? 38 : k % 2 === 0 ? 24 : 11, t = (k / 16) * 2 * Math.PI - Math.PI / 2;
+  star[k ? "lineTo" : "moveTo"](Math.cos(t) * r, Math.sin(t) * r);
+}
+star.closePath();
+star.arc(0, 0, 6, 0, 2 * Math.PI);
+pics.push(["tile-hourglass", newTile(2, "hue-rotate(135deg) saturate(0.75)", 41, hourglass, "#bfe3cf", "#3e6e5c")]);
+pics.push(["tile-compass", newTile(1, "sepia(0.7) hue-rotate(175deg) saturate(1.8) brightness(0.92)", 52, star, "#d8e6f6", "#46607e")]);
+
+// One combination dial, cut out round.
+{
+  const R = 78, c = canvas(2 * R, 2 * R), cx = c.getContext("2d");
+  cx.drawImage(src, 335 - R, 582 - R, 2 * R, 2 * R, 0, 0, 2 * R, 2 * R);
+  cx.globalCompositeOperation = "destination-in";
+  const m = cx.createRadialGradient(R, R, R - 3, R, R, R);
+  m.addColorStop(0, "#000"); m.addColorStop(1, "rgba(0,0,0,0)");
+  cx.fillStyle = m; cx.fillRect(0, 0, 2 * R, 2 * R);
+  pics.push(["dial", c]);
+}
+
+// Button plates and the small brass name plate, with their words taken off.
+pics.push(["clear", crop(clean, 106, 1121, 216, 79)]);
+pics.push(["check", crop(clean, 349, 1121, 220, 79)]);
+pics.push(["hint", crop(clean, 234, 1228, 204, 77)]);
+pics.push(["tag", crop(clean, 194, 677, 282, 44)]);
+
+for (const [name, c] of pics) {
+  const note = document.createElement("p"); note.textContent = `${name} ${c.width}x${c.height}`;
+  document.body.append(note, c);
+  const blob = await new Promise((ok) => c.toBlob(ok, "image/webp", 0.88));
+  const res = await fetch(`../img/safe/${name}.webp`, { method: "PUT", body: blob });
+  if (!res.ok) throw new Error(`${name}: ${res.status}`);
+}
+log(`Saved ${pics.length} pictures.`);
+window.done = pics.length;
+</script>
+</body>
+</html>

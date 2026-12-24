@@ -53,6 +53,7 @@ Once a game is finished, it offers skipped levels first, then levels without 3 s
 - [x] Number Sequences and Rule Machine combined into Crack the Pattern: pick Easy, Medium or Hard
 - [x] Crack the Pattern: added Scrambled Keypad and Find the Mistake
 - [x] Sliding Blocks became Treasure Heist, with a temple look cut from the player's sample picture (tools/make_treasure_heist_art.html makes img/heist)
+- [x] Code Breaker got a safe look cut from the player's sample picture: colors became metal symbol tiles and combination dials (tools/make_code_breaker_art.html makes img/safe)
 - [ ] Group the home screen
 - [x] Mixed Bag (replaces the daily puzzle and streaks)
 - [ ] Polish: home screen icon, sound, animation
