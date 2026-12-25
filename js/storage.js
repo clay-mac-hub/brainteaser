@@ -38,11 +38,16 @@ export const isSkipped = (gameId, n) => record(gameId).skipped.includes(n);
 export const skipsLeft = (gameId) => MAX_SKIPS - record(gameId).skipped.length;
 export const isPassed = (gameId, n) => starsFor(gameId, n) > 0 || isSkipped(gameId, n);
 
-// The highest level the player may open.
-export function highestOpen(game) {
-  let n = 1;
-  while (n < game.levels.length && isPassed(game.id, n)) n++;
-  return n;
+// The level the player is up to: the one after the hardest level they have passed.
+// Every level can be opened; this is the one the level page marks and Mixed Bag plays.
+// After the last level is passed, it falls back to the first level not yet passed.
+export function nextUp(game) {
+  const count = game.levels.length;
+  let top = 0;
+  for (let n = 1; n <= count; n++) if (isPassed(game.id, n)) top = n;
+  if (top < count) return top + 1;
+  for (let n = 1; n <= count; n++) if (!isPassed(game.id, n)) return n;
+  return count;
 }
 
 export const solvedCount = (game, tier) =>

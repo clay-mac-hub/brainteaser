@@ -96,7 +96,7 @@ function pickIn(game, tier) {
 function showLevels(game) {
   if (game.choose) return showChoose(game);
   document.title = `${game.name} levels`;
-  const open = store.highestOpen(game);
+  const up = store.nextUp(game);
   const tiers = [];
   game.levels.forEach((level, i) => {
     if (tiers.at(-1)?.name !== level.tier) tiers.push({ name: level.tier, numbers: [] });
@@ -112,14 +112,11 @@ function showLevels(game) {
         h("h2", {}, tier.name),
         h("ol", { class: "levels" },
           ...tier.numbers.map((n) => {
-            if (n > open) {
-              return h("li", {}, h("span", { class: "level locked", "aria-label": `Level ${n}, locked` }, String(n)));
-            }
             const got = store.starsFor(game.id, n);
             const skipped = store.isSkipped(game.id, n);
             return h("li", {},
               h("a", {
-                class: `level${got ? " solved" : ""}${!got && !skipped ? " current" : ""}`,
+                class: `level${got ? " solved" : ""}${n === up && !got && !skipped ? " current" : ""}`,
                 href: levelLink(game, n),
               }, h("span", { class: "level-n" }, String(n)),
                 got ? stars(got) : h("span", { class: "level-note" }, skipped ? "Skipped" : "Play")));
@@ -142,7 +139,7 @@ function showMixed() {
 function mixedLevel(game) {
   // Easy until 5 are solved, then Medium until 5 are solved, then Hard.
   if (game.choose) return pickIn(game, TIERS.find((tier) => store.solvedCount(game, tier) < 5) ?? "Hard");
-  const current = store.highestOpen(game);
+  const current = store.nextUp(game);
   if (!store.isPassed(game.id, current)) return current;
   const all = game.levels.map((_, i) => i + 1);
   const skipped = all.filter((n) => store.isSkipped(game.id, n));
@@ -259,7 +256,7 @@ function route() {
     else showLevels(game);
   } else {
     const n = Number(number);
-    if (Number.isInteger(n) && n >= 1 && n <= store.highestOpen(game)) showPlay(game, n);
+    if (Number.isInteger(n) && n >= 1 && n <= game.levels.length) showPlay(game, n);
     else showLevels(game);
   }
   window.scrollTo(0, 0);
